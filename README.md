@@ -63,6 +63,10 @@ booked straight on the asset account (REALESTATE, TFR, PRIAMO), so no exception 
 A label or account the rules have never seen opens a small dialog once ("pick how it is
 grouped"); the answer is saved in `meta/settings.ruleoverj` and always wins.
 
+## v2.9 (27 Nov 2026): XEON
+
+The Emergency Fund at DIRECTA is the ETF XEON. A pick of Emergency Fund on DIRECTA is saved as asset `XEON` (group Emergency Fund). Until the rules relearn from the renamed rows, DIRECTA + XEON uses the DIRECTA + EMERGENCY FUND rule; rules that know the old pair and not the new one are rebuilt on open. `XEON` is in the built-in asset list.
+
 ## v2.8 (27 Nov 2026): account and group rename, account + asset rules
 
 Accounts and groups were renamed in the data (finance-sankey-v2 v3.40, Backup / Rename):

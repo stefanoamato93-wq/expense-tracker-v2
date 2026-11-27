@@ -392,7 +392,7 @@ body {
     <button id="btnRecent">History</button>
     <button id="btnAmex">AMEX</button>
   </div>
-  <h1>Expense Tracker <small class="ver">v2.8</small></h1>
+  <h1>Expense Tracker <small class="ver">v2.9</small></h1>
   <button id="btnNew">+ New</button>
 </div>
 <div class="mode-banner" id="modeBanner" hidden>Test mode: entries go to a sandbox, not your real data.</div>
@@ -581,7 +581,7 @@ const DEFAULT_LISTS = {
     TAXES: []
   },
   accountPlus: ['','AMEXPLATINUM','FINECO','AMEX','TRADE REPUBLIC','SATISPAY','EDENRED','CONCUR','CASH','OBJECTS','REVOLUT','SPLITWISE','PAYPAL','AMEXGOLD','DEGIRO','DIRECTA','MEMBERSHIP','TRENITALIA','ITALO','PRIAMO','TFR','UPWORK','CREDITS','UNIPOL','DEBTS','ALLIANZ','TFRTAXES','FIDELITY','AROMI','CAPGAIN'],
-  assetclass: ['','VWCE','VALL','CASH','PENSION FUND','AMS:IMAE','APPLEWATCH','AUTOMOBILE','IPAD','IPHONE','LON:IUSE','TV','EMERGENCY FUND']
+  assetclass: ['','VWCE','VALL','CASH','PENSION FUND','AMS:IMAE','APPLEWATCH','AUTOMOBILE','IPAD','IPHONE','LON:IUSE','TV','EMERGENCY FUND','XEON']
 };
 
 const EXTRA_KEY = 'et2-extra';
@@ -1041,7 +1041,9 @@ function deriveRow(t, R) {
   if (x0 && (R.multi.indexOf(a) >= 0 || NORM(ra.var) === 'VARIABLE' || has(R.aa, a + '|' + x0))) out.acd = t.acdf;
   // the Net Worth columns follow the account AND the asset: DIRECTA + CASH sits in Cash,
   // DIRECTA + VWCE in Stocks, DIRECTA + EMERGENCY FUND in Emergency Fund
-  const x = NORM(out.acd), pk = a + '|' + x;
+  const x = NORM(out.acd);
+  // v2.9: rules learned before the rows were renamed know XEON as EMERGENCY FUND
+  const pk = (x === 'XEON' && !has(R.aa, a + '|XEON') && has(R.aa, a + '|EMERGENCY FUND')) ? a + '|EMERGENCY FUND' : a + '|' + x;
   const pr = has(R.aa, pk) ? R.aa[pk] : (x !== NORM(ra.acd) && has(R.as, x) ? R.as[x] : null);
   if (pr) {
     for (const f of ASSET_F) out[f] = pr[f];
@@ -1060,7 +1062,8 @@ async function loadRules(S, force) {
   setRules(base);
   // Rebuilt weekly, or now when the saved rules predate the picker lists (no cats).
   // v2.8: rules without the account + asset part (aa), or learned before the rename, are rebuilt now
-  const stale = !!base && !base.aa;
+  // v2.9: also rebuilt when it still knows DIRECTA + EMERGENCY FUND but not DIRECTA + XEON
+  const stale = !!base && (!base.aa || (!!base.aa['DIRECTA|EMERGENCY FUND'] && !base.aa['DIRECTA|XEON']));
   if (!force && !stale && base && base.cats && base.cats.amt && Date.now() - (base.at || 0) < RULES_EVERY) return base;
   if (stale) return rebuildRules();
   // The rebuild reads every month. Wait until you have not touched the screen for 20 s,
@@ -1226,8 +1229,10 @@ function handleSubmit() {
   const label = PICK.l.trim();
   const details = PICK.d.trim();
   const accountPlus = renA(PICK.a2.trim());
-  const assetclass = renN(PICK.x.trim());
-  const assetMinus = isMultiAcct(accountMinus) ? renN(PICK.x2.trim()) : '';
+  // v2.9: the Emergency Fund at DIRECTA is the ETF XEON (same map as finance-sankey-v2 renX)
+  const renX = (a, e) => REN_UP(a) === 'DIRECTA' && REN_UP(renN(e)) === 'EMERGENCY FUND' ? 'XEON' : renN(e);
+  const assetclass = renX(label.toLowerCase() === 'transfer' && accountPlus ? accountPlus : accountMinus, PICK.x.trim());
+  const assetMinus = isMultiAcct(accountMinus) ? renX(accountMinus, PICK.x2.trim()) : '';
   let value = getValueFromForm();
 
   if (!accountMinus) { showToast('Account (−) is required'); return; }
