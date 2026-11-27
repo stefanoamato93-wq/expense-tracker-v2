@@ -50,7 +50,7 @@ Learned from your real data in `months` (all imported sheet rows), rebuilt weekl
 
 | Column | Decided by |
 |---|---|
-| Asset class details | the account; for accounts whose value varies (DEGIRO, OBJECTS) your Asset Class pick |
+| Asset class details | your Asset Class pick when you make one (any account, since v2.7); else the account's usual value |
 | Asset class, Variable, Available, Category 3 | the account |
 | Liquidity | the account, or account + label where they differ (e.g. FINECO TRANSFER = ILLIQUID) |
 | Type, Category 2 | the label |

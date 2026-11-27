@@ -392,7 +392,7 @@ body {
     <button id="btnRecent">History</button>
     <button id="btnAmex">AMEX</button>
   </div>
-  <h1>Expense Tracker <small class="ver">v2.6</small></h1>
+  <h1>Expense Tracker <small class="ver">v2.7</small></h1>
   <button id="btnNew">+ New</button>
 </div>
 <div class="mode-banner" id="modeBanner" hidden>Test mode: entries go to a sandbox, not your real data.</div>
@@ -985,7 +985,9 @@ function deriveRow(t, R) {
   for (const f of ACCT_F) out[f] = ra[f];
   const lk = a + '|' + l;
   if (R.al && Object.prototype.hasOwnProperty.call(R.al, lk)) out.liq = R.al[lk];
-  if (R.multi.indexOf(a) >= 0 && t.acdf) out.acd = t.acdf;
+  // 27 Nov 2026 (v2.7): a picked Asset class always wins, also on accounts that so far held one asset
+  // (DIRECTASTOCKS had only VWCE, so a VALL pick was dropped and saved as VWCE)
+  if (t.acdf) out.acd = t.acdf;
   out.ty = rl.ty; out.c2 = rl.c2;
   const k = l + '|' + NORM(t.dt);
   out.c1 = Object.prototype.hasOwnProperty.call(R.ld, k) ? R.ld[k] : rl.c1;
