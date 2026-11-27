@@ -392,7 +392,7 @@ body {
     <button id="btnRecent">History</button>
     <button id="btnAmex">AMEX</button>
   </div>
-  <h1>Expense Tracker <small class="ver">v2.7</small></h1>
+  <h1>Expense Tracker <small class="ver">v2.8</small></h1>
   <button id="btnNew">+ New</button>
 </div>
 <div class="mode-banner" id="modeBanner" hidden>Test mode: entries go to a sandbox, not your real data.</div>
@@ -429,6 +429,11 @@ body {
   <div class="card hidden" id="cardAssetclass">
     <div class="field-label">Asset Class Details</div>
     <div class="pk-row" id="pkX"></div>
+  </div>
+  <!-- v2.8: Account (-) holds several assets (DIRECTA, TRADE REPUBLIC): which one the money leaves -->
+  <div class="card hidden" id="cardAssetMinus">
+    <div class="field-label">Asset on Account (−), if different</div>
+    <div class="pk-row" id="pkX2"></div>
   </div>
 
   <!-- Amount: keypad, whole euros; your usual amounts for the picked detail -->
@@ -540,8 +545,17 @@ let STORE = null;      // set by ET2.start() once signed in (or the fake in test
 // that are not in the data yet (meta/settings.extraj, offline copy 'et2-extra').
 // DEFAULT_LISTS is only a fallback until the data has been read once.
 // ============================================================
+// 27 Nov 2026 (v2.8): accounts and groups renamed (same map as finance-sankey-v2 REN_ACCT /
+// REN_NAME). A name picked from an old cached list is saved under its new name.
+const REN_ACCT = { DIRECTASTOCKS: 'DIRECTA', DIRECTAFUNDS: 'DIRECTA', TRSTOCKS: 'TRADE REPUBLIC', TRADEREPUBLIC: 'TRADE REPUBLIC', REALESTATE: 'REAL ESTATE' };
+const REN_NAME = { REALESTATE: 'REAL ESTATE', PENSIONFUND: 'PENSION FUND', EMERGENCYFUND: 'EMERGENCY FUND' };
+const REN_UP = s => String(s == null ? '' : s).trim().toUpperCase();   // = NORM (defined further down)
+const renA = s => REN_ACCT[REN_UP(s)] || s;
+const renN = s => REN_NAME[REN_UP(s)] || s;
+// names on screen: every word capitalised ("Trade Republic", "Pension Fund"); data keeps upper case
+const tcase = s => s == null || s === '' ? s : String(s).toLowerCase().replace(/(^|[\s\-\/])(\S)/g, (m, p, c) => p + c.toUpperCase());
 const DEFAULT_LISTS = {
-  accountMinus: ['AMEXPLATINUM','FINECO','AMEX','TRADEREPUBLIC','SATISPAY','EDENRED','CONCUR','CASH','OBJECTS','REVOLUT','SPLITWISE','PAYPAL','AMEXGOLD','DEGIRO','DIRECTASTOCKS','MEMBERSHIP','TRENITALIA','ITALO','PRIAMO','TFR','UPWORK','CREDITS','UNIPOL','DEBTS','ALLIANZ','TFRTAXES','FIDELITY','TRSTOCKS','DIRECTAFUNDS','AROMI','CAPGAIN'],
+  accountMinus: ['AMEXPLATINUM','FINECO','AMEX','TRADE REPUBLIC','SATISPAY','EDENRED','CONCUR','CASH','OBJECTS','REVOLUT','SPLITWISE','PAYPAL','AMEXGOLD','DEGIRO','DIRECTA','MEMBERSHIP','TRENITALIA','ITALO','PRIAMO','TFR','UPWORK','CREDITS','UNIPOL','DEBTS','ALLIANZ','TFRTAXES','FIDELITY','AROMI','CAPGAIN'],
   label: ['TRANSFER','GROCERIES','OFFERS','AMUSEMENTS','EXTRA','HOLIDAYS','TRANSPORTATION','RESTAURANTS','WORK','APPRECIATION','BILLS','OBJECTS','FOOD','WELLBEING','PRESENTS','SALARY','HEALTHCARE','CAR','HOUSING','CLOTHES','TAXES'],
   details: {
     HOUSING: ['Rent','MonthlyFee','HouseStuff','Maintenance','Cleaning'],
@@ -566,8 +580,8 @@ const DEFAULT_LISTS = {
     SALARY: [],
     TAXES: []
   },
-  accountPlus: ['','AMEXPLATINUM','FINECO','AMEX','TRADEREPUBLIC','SATISPAY','EDENRED','CONCUR','CASH','OBJECTS','REVOLUT','SPLITWISE','PAYPAL','AMEXGOLD','DEGIRO','DIRECTASTOCKS','MEMBERSHIP','TRENITALIA','ITALO','PRIAMO','TFR','UPWORK','CREDITS','UNIPOL','DEBTS','ALLIANZ','TFRTAXES','FIDELITY','TRSTOCKS','DIRECTAFUNDS','AROMI','CAPGAIN'],
-  assetclass: ['','VWCE','PENSIONFUND','AMS:IMAE','APPLEWATCH','AUTOMOBILE','IPAD','IPHONE','LON:IUSE','TV','EMERGENCYFUND']
+  accountPlus: ['','AMEXPLATINUM','FINECO','AMEX','TRADE REPUBLIC','SATISPAY','EDENRED','CONCUR','CASH','OBJECTS','REVOLUT','SPLITWISE','PAYPAL','AMEXGOLD','DEGIRO','DIRECTA','MEMBERSHIP','TRENITALIA','ITALO','PRIAMO','TFR','UPWORK','CREDITS','UNIPOL','DEBTS','ALLIANZ','TFRTAXES','FIDELITY','AROMI','CAPGAIN'],
+  assetclass: ['','VWCE','VALL','CASH','PENSION FUND','AMS:IMAE','APPLEWATCH','AUTOMOBILE','IPAD','IPHONE','LON:IUSE','TV','EMERGENCY FUND']
 };
 
 const EXTRA_KEY = 'et2-extra';
@@ -612,7 +626,7 @@ const ITEM_HEIGHT = 40;
 // TAP PICKERS. Account and details are chips (most used first, "All" shows the rest),
 // labels are tiles (all of them on one screen). PICK holds the current choice.
 // ============================================================
-const PICK = { a: '', l: '', d: '', a2: '', x: '' };
+const PICK = { a: '', l: '', d: '', a2: '', x: '', x2: '' };
 const OPEN = { a: false, a2: false, d: false };
 const TOP = { a: 8, a2: 8, d: 9, x: 0 };
 const ICONS = { GROCERIES: '\u{1F6D2}', RESTAURANTS: '\u{1F37D}\uFE0F', TRANSPORTATION: '\u{1F695}', AMUSEMENTS: '\u{1F389}',
@@ -627,6 +641,13 @@ const CAT_KEY = 'et2-cat', CAT_EVERY = 864e5;
 let CAT_AT = 0;
 try { const c = JSON.parse(localStorage.getItem(CAT_KEY) || 'null');
   if (c && c.cat && Array.isArray(c.cat.label) && c.cat.label.length) { CAT = c.cat; CAT_AT = c.at || 0; } } catch (e) {}
+// v2.8: a saved order from before the rename shows the new names at once and is rebuilt
+// from the data as soon as it is read (CAT_AT = 0)
+{ const ren = (list, f) => { const seen = new Set(), out = [];
+    (list || []).forEach(i => { const s = f(i.s), k = REN_UP(s); if (seen.has(k)) return; seen.add(k); out.push(Object.assign({}, i, { k, s })); });
+    return out; };
+  const old = (CAT.acct || []).some(i => REN_ACCT[i.k]) || (CAT.acdf || []).some(i => REN_NAME[i.k]);
+  if (old) { CAT = Object.assign({}, CAT, { acct: ren(CAT.acct, renA), acdf: ren(CAT.acdf, renN) }); CAT_AT = 0; } }
 function refreshCatalog() {
   if (!BASE_RULES || !BASE_RULES.cats || !lastSnapAt) return;          // wait for rules + History
   if (CAT_AT && Date.now() - CAT_AT < CAT_EVERY) return;               // fresh enough
@@ -677,23 +698,26 @@ function buildCatalog() {
   return { acct: ranked(C.acct, rA, EXTRA.acct), label, det, acdf };
 }
 function isTransferPick() { return NORM(PICK.l) === 'TRANSFER'; }
+// v2.8: an account that holds several assets in the data (DIRECTA, TRADE REPUBLIC, DEGIRO, OBJECTS)
+function isMultiAcct(a) { const k = NORM(renA(a)); return !!k && (RULES.multi || []).indexOf(k) >= 0; }
 function niceName(s) { return /[a-z]/.test(s) ? s : s.charAt(0) + s.slice(1).toLowerCase(); }
 // typed text in the account search boxes: filters ALL accounts (most used still first)
 const FIND = { a: '', a2: '' };
 function chipsHtml(key, list, cur) {
   const ck = NORM(cur), top = TOP[key], q = NORM(FIND[key] || '');
+  const show = s => key === 'd' ? s : tcase(s);   // v2.8: accounts and assets in Title Case (data keeps upper case)
   if (q) {
     const hit = list.filter(i => i.k.includes(q));
     if (!hit.length) return `<span class="pk-none">No account with "${esc(FIND[key])}"</span>` +
       `<button type="button" class="pk-chip add" data-add="${key}">\uFF0B New</button>`;
-    return hit.map(i => `<button type="button" class="pk-chip${i.k === ck ? ' on' : ''}" data-k="${key}" data-v="${esc(i.s)}">${esc(i.s || 'None')}</button>`).join('');
+    return hit.map(i => `<button type="button" class="pk-chip${i.k === ck ? ' on' : ''}" data-k="${key}" data-v="${esc(i.s)}">${esc(show(i.s) || 'None')}</button>`).join('');
   }
   let shown = list, more = false;
   if (top && !OPEN[key] && list.length > top) { shown = list.slice(0, top); more = true; }
-  if (!shown.some(i => i.k === ck) && (ck || key === 'x')) {
+  if (!shown.some(i => i.k === ck) && (ck || key === 'x' || key === 'x2')) {
     const c = list.find(i => i.k === ck); if (c || ck) shown = shown.concat([c || { k: ck, s: cur }]);
   }
-  let h = shown.map(i => `<button type="button" class="pk-chip${i.k === ck ? ' on' : ''}" data-k="${key}" data-v="${esc(i.s)}">${esc(i.s || 'None')}</button>`).join('');
+  let h = shown.map(i => `<button type="button" class="pk-chip${i.k === ck ? ' on' : ''}" data-k="${key}" data-v="${esc(i.s)}">${esc(show(i.s) || 'None')}</button>`).join('');
   h += more ? `<button type="button" class="pk-chip more" data-more="${key}">All ${list.length}\u2026</button>`
             : `<button type="button" class="pk-chip add" data-add="${key}">\uFF0B New</button>`;
   return h;
@@ -720,10 +744,17 @@ function renderPickers() {
   setHtml($('pkD'), PICK.l ? chipsHtml('d', withExtra(CAT.det[NORM(PICK.l)] || [], EXTRA.det[NORM(PICK.l)]), PICK.d) : '');
   const tr = isTransferPick();
   $('cardAccountPlus').classList.toggle('hidden', !tr);
-  $('cardAssetclass').classList.toggle('hidden', !tr);
+  // v2.8: the asset is asked for a transfer, and for any entry on an account with several assets
+  const multiA = isMultiAcct(PICK.a), many = tr && multiA;
+  $('cardAssetclass').classList.toggle('hidden', !tr && !multiA);
+  $('cardAssetMinus').classList.toggle('hidden', !many);
+  if (!tr && multiA) setHtml($('pkX'), chipsHtml('x', [{ k: '', s: '' }].concat(withExtra(CAT.acdf, EXTRA.acdf)), PICK.x));
   if (tr) {
-    setHtml($('pkA2'), chipsHtml('a2', acct.filter(i => i.k !== NORM(PICK.a)), PICK.a2));
-    setHtml($('pkX'), chipsHtml('x', [{ k: '', s: '' }].concat(withExtra(CAT.acdf, EXTRA.acdf)), PICK.x));
+    // v2.8: an account with several assets can send to itself (DIRECTA cash -> DIRECTA VWCE)
+    setHtml($('pkA2'), chipsHtml('a2', acct.filter(i => i.k !== NORM(PICK.a) || many), PICK.a2));
+    const assets = [{ k: '', s: '' }].concat(withExtra(CAT.acdf, EXTRA.acdf));
+    setHtml($('pkX'), chipsHtml('x', assets, PICK.x));
+    if (many) setHtml($('pkX2'), chipsHtml('x2', assets, PICK.x2));
   }
 }
 function pick(key, v) {
@@ -740,7 +771,8 @@ function pick(key, v) {
     const f = document.querySelector(`.pk-find[data-find="${key}"]`);
     if (f) { f.value = ''; f.blur(); }
   }
-  if (key === 'a' && NORM(PICK.a2) === NORM(v)) PICK.a2 = '';
+  if (key === 'a' && NORM(PICK.a2) === NORM(v) && !isMultiAcct(v)) PICK.a2 = '';
+  if (key === 'a' && !isMultiAcct(v)) PICK.x2 = '';
   renderPickers();
   if (key === 'l' || key === 'd') amountForPick();
   if (key === 'l' || key === 'd') {
@@ -751,14 +783,14 @@ function pick(key, v) {
 }
 function addNew(key) {
   if (key === 'd' && !PICK.l) { showToast('Pick a label first'); return; }
-  const what = { a: 'account', a2: 'account', l: 'label', d: 'detail for ' + PICK.l, x: 'asset class detail' }[key];
+  const what = { a: 'account', a2: 'account', l: 'label', d: 'detail for ' + PICK.l, x: 'asset class detail', x2: 'asset class detail' }[key];
   let v = (prompt('New ' + what + ':', '') || '').trim();
   if (!v) return;
   if (key !== 'd') v = v.toUpperCase();   // accounts, labels and assets are upper case in your data
   const k = NORM(v), put = arr => { if (!arr.some(x => NORM(x) === k)) arr.push(v); };
   if (key === 'a' || key === 'a2') put(EXTRA.acct);
   else if (key === 'l') put(EXTRA.label);
-  else if (key === 'x') put(EXTRA.acdf);
+  else if (key === 'x' || key === 'x2') put(EXTRA.acdf);
   else { const lk = NORM(PICK.l); put(EXTRA.det[lk] || (EXTRA.det[lk] = [])); }
   saveExtra();
   pick(key, v);
@@ -892,6 +924,9 @@ function toNum(v) {
 // ============================================================
 const NORM = s => String(s == null ? '' : s).trim().toUpperCase();
 const ACCT_F = ['acd', 'ac', 'var', 'liq', 'av', 'c3'];
+// v2.8: one account can hold several assets (DIRECTA: VWCE, VALL, EMERGENCY FUND, CASH), so these
+// also go per ACCOUNT + ASSET (aa), with the asset's usual values elsewhere (as) for a new pair
+const ASSET_F = ['ac', 'var', 'liq', 'av', 'c3'];
 const LABEL_F = ['ty', 'c1', 'c2'];
 const RULE_NAMES = { acd: 'Asset class details', ac: 'Asset class', var: 'Variable', liq: 'Liquidity',
   av: 'Available', c3: 'Category 3', ty: 'Type', c1: 'Category 1', c2: 'Category 2' };
@@ -906,7 +941,7 @@ function majority(counter) {
 }
 /* pure: stored rows -> rules */
 function buildRules(txList) {
-  const A = {}, Lb = {}, LD = {}, AL = {};
+  const A = {}, Lb = {}, LD = {}, AL = {}, AA = {}, AS = {}, AAL = {}, ASL = {};
   const bump = (o, k, f, v) => { const x = o[k] || (o[k] = {}); const c = x[f] || (x[f] = {}); c[v] = (c[v] || 0) + 1; };
   for (const t of txList) {
     const a = NORM(t.a), l = NORM(t.l);
@@ -915,8 +950,19 @@ function buildRules(txList) {
     for (const f of LABEL_F) bump(Lb, l, f, String(t[f] == null ? '' : t[f]));
     bump(LD, l + '|' + NORM(t.dt), 'c1', String(t.c1 == null ? '' : t.c1));
     bump(AL, a + '|' + l, 'liq', String(t.liq == null ? '' : t.liq));
+    const x = NORM(t.acd);
+    if (x) {
+      for (const f of ASSET_F) { bump(AA, a + '|' + x, f, String(t[f] == null ? '' : t[f])); bump(AS, x, f, String(t[f] == null ? '' : t[f])); }
+      bump(AAL, a + '|' + x + '|' + l, 'liq', String(t.liq == null ? '' : t.liq));
+      bump(ASL, x + '|' + l, 'liq', String(t.liq == null ? '' : t.liq));
+    }
   }
-  const acct = {}, label = {}, ld = {}, al = {}, multi = [];
+  const acct = {}, label = {}, ld = {}, al = {}, multi = [], aa = {}, as = {}, aal = {}, asl = {};
+  for (const k in AA) { aa[k] = {}; for (const f of ASSET_F) aa[k][f] = majority(AA[k][f]); }
+  for (const k in AS) { as[k] = {}; for (const f of ASSET_F) as[k][f] = majority(AS[k][f]); }
+  // liquidity per account + asset + label, kept only where it differs from the pair's own value
+  for (const k in AAL) { const p = k.split('|'), v = majority(AAL[k].liq); if (v !== aa[p[0] + '|' + p[1]].liq) aal[k] = v; }
+  for (const k in ASL) { const p = k.split('|'), v = majority(ASL[k].liq); if (v !== as[p[0]].liq) asl[k] = v; }
   for (const a in A) {
     acct[a] = {};
     for (const f of ACCT_F) acct[a][f] = majority(A[a][f]);
@@ -927,7 +973,7 @@ function buildRules(txList) {
   // Liquidity depends on account AND label (e.g. FINECO is LIQUID, but its TRANSFER rows
   // are ILLIQUID). Keep only pairs that differ from the account's own value.
   for (const k in AL) { const v = majority(AL[k].liq); if (v !== acct[k.split('|')[0]].liq) al[k] = v; }
-  return { v: 1, at: Date.now(), rows: txList.length, acct, label, ld, al, multi, cats: buildCats(txList) };
+  return { v: 2, at: Date.now(), rows: txList.length, acct, label, ld, al, multi, aa, as, aal, asl, cats: buildCats(txList) };
 }
 /* pure: rows -> {LABEL|DETAIL: {u: [4 most used whole amounts], p: 1 if mostly income}}.
    Last 12 months (all-time for a detail not used in that time). Transfers have no usual. */
@@ -972,7 +1018,8 @@ function setRules(base) {
   RULES = {
     acct: Object.assign({}, BASE_RULES.acct, RULE_OVER.acct),
     label: Object.assign({}, BASE_RULES.label, RULE_OVER.label),
-    ld: BASE_RULES.ld || {}, al: BASE_RULES.al || {}, multi: BASE_RULES.multi || [], rows: BASE_RULES.rows || 0, at: BASE_RULES.at || 0
+    ld: BASE_RULES.ld || {}, al: BASE_RULES.al || {}, multi: BASE_RULES.multi || [], rows: BASE_RULES.rows || 0, at: BASE_RULES.at || 0,
+    aa: BASE_RULES.aa || {}, as: BASE_RULES.as || {}, aal: BASE_RULES.aal || {}, asl: BASE_RULES.asl || {}
   };
   refreshCatalog();
   drawAmount();
@@ -983,11 +1030,24 @@ function deriveRow(t, R) {
   if (!ra || !rl) return { missing: { acct: ra ? '' : a, label: rl ? '' : l } };
   const out = Object.assign({}, t);
   for (const f of ACCT_F) out[f] = ra[f];
+  const has = (o, k) => !!o && Object.prototype.hasOwnProperty.call(o, k);
   const lk = a + '|' + l;
-  if (R.al && Object.prototype.hasOwnProperty.call(R.al, lk)) out.liq = R.al[lk];
-  // 27 Nov 2026 (v2.7): a picked Asset class always wins, also on accounts that so far held one asset
-  // (DIRECTASTOCKS had only VWCE, so a VALL pick was dropped and saved as VWCE)
-  if (t.acdf) out.acd = t.acdf;
+  if (has(R.al, lk)) out.liq = R.al[lk];
+  // v2.8 (27 Nov 2026): the picked Asset class sets the asset on an account that holds several
+  // (DIRECTA, TRADE REPUBLIC, DEGIRO, OBJECTS), on an investment account (Variable), or where
+  // the account already holds that asset. A cash account on the other side of a transfer
+  // (FINECO -> DIRECTA, VWCE) keeps CASH. (v2.7 set it on both rows.)
+  const x0 = NORM(t.acdf);
+  if (x0 && (R.multi.indexOf(a) >= 0 || NORM(ra.var) === 'VARIABLE' || has(R.aa, a + '|' + x0))) out.acd = t.acdf;
+  // the Net Worth columns follow the account AND the asset: DIRECTA + CASH sits in Cash,
+  // DIRECTA + VWCE in Stocks, DIRECTA + EMERGENCY FUND in Emergency Fund
+  const x = NORM(out.acd), pk = a + '|' + x;
+  const pr = has(R.aa, pk) ? R.aa[pk] : (x !== NORM(ra.acd) && has(R.as, x) ? R.as[x] : null);
+  if (pr) {
+    for (const f of ASSET_F) out[f] = pr[f];
+    if (has(R.aa, pk)) { if (has(R.aal, pk + '|' + l)) out.liq = R.aal[pk + '|' + l]; }
+    else if (has(R.asl, x + '|' + l)) out.liq = R.asl[x + '|' + l];
+  }
   out.ty = rl.ty; out.c2 = rl.c2;
   const k = l + '|' + NORM(t.dt);
   out.c1 = Object.prototype.hasOwnProperty.call(R.ld, k) ? R.ld[k] : rl.c1;
@@ -999,7 +1059,10 @@ async function loadRules(S, force) {
   try { base = JSON.parse(S.rulesj || 'null'); } catch (e) { base = null; }
   setRules(base);
   // Rebuilt weekly, or now when the saved rules predate the picker lists (no cats).
-  if (!force && base && base.cats && base.cats.amt && Date.now() - (base.at || 0) < RULES_EVERY) return base;
+  // v2.8: rules without the account + asset part (aa), or learned before the rename, are rebuilt now
+  const stale = !!base && !base.aa;
+  if (!force && !stale && base && base.cats && base.cats.amt && Date.now() - (base.at || 0) < RULES_EVERY) return base;
+  if (stale) return rebuildRules();
   // The rebuild reads every month. Wait until you have not touched the screen for 20 s,
   // so it never blocks the keypad (tests run it at once).
   if (!force && base && base.cats && !ET2.fake) { whenIdle(() => rebuildRules()); return base; }
@@ -1101,7 +1164,8 @@ function viewRow(id, ym, t, rows) {
   return {
     _id: id, _ym: ym, _tx: t,
     timestamp: t.t || t.d, accountMinus: t.a, value: t.v, label: t.l, details: t.dt,
-    accountPlus: pair ? pair.a : '', assetclassdetails: t.acdf || ''
+    accountPlus: pair ? pair.a : '', assetclassdetails: t.acdf || '', assetPlus: pair ? (pair.acdf || '') : '',
+    ownAcd: t.acd || '', pairAcd: pair ? (pair.acd || '') : ''
   };
 }
 function rebuildView() {
@@ -1157,11 +1221,13 @@ function fmtSyncTime(ms) {
 // ============================================================
 function handleSubmit() {
   if (!STORE) { showToast('Not signed in yet'); return; }
-  const accountMinus = PICK.a.trim();
+  // v2.8: an old name from a cached list is saved under its new name (DIRECTASTOCKS -> DIRECTA ...)
+  const accountMinus = renA(PICK.a.trim());
   const label = PICK.l.trim();
   const details = PICK.d.trim();
-  const accountPlus = PICK.a2.trim();
-  const assetclass = PICK.x.trim();
+  const accountPlus = renA(PICK.a2.trim());
+  const assetclass = renN(PICK.x.trim());
+  const assetMinus = isMultiAcct(accountMinus) ? renN(PICK.x2.trim()) : '';
   let value = getValueFromForm();
 
   if (!accountMinus) { showToast('Account (−) is required'); return; }
@@ -1174,6 +1240,8 @@ function handleSubmit() {
   const single = !!(ed && !ed._tx.pair);
   const isTransfer = label.toLowerCase() === 'transfer' && !single;
   if (isTransfer && !accountPlus) { showToast('Account (+) is required for a transfer'); return; }
+  if (isTransfer && NORM(accountPlus) === NORM(accountMinus) && (!assetclass || NORM(assetMinus || assetclass) === NORM(assetclass))) {
+    showToast('Same account: pick the asset (+) and a different asset (−)'); return; }
   // The form edits whole euros (as in v1): keep the cents if the euros did not change.
   if (ed && Math.trunc(toNum(ed._tx.v)) === value) value = toNum(ed._tx.v);
 
@@ -1184,7 +1252,7 @@ function handleSubmit() {
   if (ed && ed._tx.live) base.live = true;
   const id1 = ed ? ed._id : newId();
   const rows = {};
-  rows[id1] = Object.assign({}, base, { a: accountMinus, v: value, l: label, dt: details, acdf: assetclass || '' });
+  rows[id1] = Object.assign({}, base, { a: accountMinus, v: value, l: label, dt: details, acdf: (isTransfer && assetMinus) || assetclass || '' });
   if (isTransfer) {
     const id2 = (ed && ed._tx.pair) || newId();
     rows[id2] = Object.assign({}, base, { o: base.o + 1, a: accountPlus, v: -value, l: label, dt: details, acdf: assetclass || '', pair: id1 });
@@ -1243,7 +1311,13 @@ function populateForm(row) {
   PICK.l = row.label || '';
   PICK.d = row.details || '';
   PICK.a2 = row.accountPlus || '';
-  PICK.x = row.assetclassdetails || '';
+  // v2.8: Asset = the (+) row's pick; Asset (−) = this row's own pick when it differs
+  PICK.x = row.assetPlus || row.assetclassdetails || '';
+  // a single row on an account with several assets: its own asset (old rows have no pick saved,
+  // and the account's usual one would move them, e.g. an Emergency Fund row on DIRECTA to VWCE)
+  if (!row.accountPlus && isMultiAcct(row.accountMinus) && row.ownAcd) PICK.x = row.ownAcd;
+  // (an old TRADEREPUBLIC -> TRSTOCKS row, now TRADE REPUBLIC -> TRADE REPUBLIC: CASH -> VWCE, from the rows' assets)
+  PICK.x2 = row.pairAcd && isMultiAcct(row.accountMinus) && NORM(row.ownAcd) !== NORM(row.pairAcd) ? row.ownAcd : '';
   renderPickers();
 
   const val = parseInt(row.value) || 0;

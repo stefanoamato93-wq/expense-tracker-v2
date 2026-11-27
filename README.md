@@ -50,8 +50,8 @@ Learned from your real data in `months` (all imported sheet rows), rebuilt weekl
 
 | Column | Decided by |
 |---|---|
-| Asset class details | your Asset Class pick when you make one (any account, since v2.7); else the account's usual value |
-| Asset class, Variable, Available, Category 3 | the account |
+| Asset class details | your Asset Class pick, on an account with several assets (DIRECTA, TRADE REPUBLIC, DEGIRO, OBJECTS), on an investment account (Variable) or where the account already holds that asset (v2.8); else the account's usual value. The cash side of a transfer (FINECO -> DIRECTA, VWCE) keeps CASH |
+| Asset class, Variable, Available, Category 3 | the account AND the asset (v2.8, rules `aa`): DIRECTA + VWCE = Stocks, DIRECTA + EMERGENCY FUND = Emergency Fund, DIRECTA + CASH = Cash. An asset new to the account takes its usual values elsewhere (`as`); no asset = the account |
 | Liquidity | the account, or account + label where they differ (e.g. FINECO TRANSFER = ILLIQUID) |
 | Type, Category 2 | the label |
 | Category 1 | label + detail (a new detail uses the label's usual value) |
@@ -62,6 +62,27 @@ booked straight on the asset account (REALESTATE, TFR, PRIAMO), so no exception 
 
 A label or account the rules have never seen opens a small dialog once ("pick how it is
 grouped"); the answer is saved in `meta/settings.ruleoverj` and always wins.
+
+## v2.8 (27 Nov 2026): account and group rename, account + asset rules
+
+Accounts and groups were renamed in the data (finance-sankey-v2 v3.40, Backup / Rename):
+DIRECTASTOCKS / DIRECTAFUNDS -> **DIRECTA**, TRSTOCKS / TRADEREPUBLIC -> **TRADE REPUBLIC**,
+REALESTATE -> **REAL ESTATE**, PENSIONFUND -> **PENSION FUND**, EMERGENCYFUND -> **EMERGENCY FUND**.
+One account now holds several assets, told apart by Asset class details.
+- Rules (`buildRules`, saved as `rulesj` v2): also per ACCOUNT + ASSET (`aa`), per ASSET (`as`),
+  liquidity per account + asset + label (`aal`) and asset + label (`asl`). Rules without `aa` are
+  rebuilt at once on open.
+- Form: the Asset Class Details card shows for a transfer and for any entry on an account with
+  several assets. On a transfer from such an account a second card, **Asset on Account (−), if
+  different**, sets the asset the money leaves (`PICK.x2`, saved as that row's `acdf`). A transfer to
+  the same account is allowed when the two assets differ (DIRECTA CASH -> DIRECTA VWCE); same account
+  and same asset is refused. Editing a single old row on such an account keeps its own asset.
+- Old names in a cached picker list (`et2-cat`) show under the new names and are saved under them
+  (`REN_ACCT`, `REN_NAME`, `renA`, `renN`).
+- Accounts and assets on the chips show in Title Case (`tcase`: "Trade Republic"); the data keeps upper case.
+- Test: `SEED=<finance-backup_*.json> RENAME=1 py _verify_tracker.py` seeds the fake store from a
+  Firestore backup with the rename applied, and checks DIRECTA + VWCE / CASH / EMERGENCY FUND,
+  TRADE REPUBLIC + CASH, TRADE REPUBLIC cash -> VWCE, old names, Title Case.
 
 ## Files
 
