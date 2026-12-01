@@ -49,13 +49,23 @@
 .pk-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 .pk-tile { background: var(--input-bg); border: 2px solid transparent; border-radius: 12px; padding: 8px 2px 6px;
            text-align: center; cursor: pointer; font: inherit; color: var(--text); min-width: 0; }
-.pk-tile .ic { display: block; font-size: 22px; line-height: 26px; height: 26px; color: #fff; }
-.pk-tile .ic svg { width: 24px; height: 24px; display: block; margin: 1px auto; }
-.pk-tile .ic.letter { font-size: 16px; font-weight: 700; color: #fff; }
-.pk-sub { font-size: 11px; color: var(--secondary); margin: 8px 2px 5px; }
-.pk-sub:first-child { margin-top: 0; }
+/* v2.11: 5 smaller tiles per row; the icon sits in a ring: blue = Other, red = Expenses, green = Income */
+#pkL .pk-grid { grid-template-columns: repeat(5, 1fr); gap: 5px; }
+#pkL .pk-grid + .pk-grid { margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,0.06); }
+#pkL .pk-tile { padding: 6px 1px 5px; border-radius: 10px; }
+.pk-tile .ic { display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; margin: 0 auto;
+  border-radius: 50%; border: 1.5px solid var(--ring, rgba(255,255,255,0.3)); background: var(--ringbg, transparent);
+  font-size: 16px; line-height: 1; color: #fff; box-sizing: border-box; }
+.pk-tile .ic svg { width: 17px; height: 17px; display: block; }
+.pk-tile .ic.letter { font-size: 13px; font-weight: 700; color: #fff; }
+.pk-grid.oth { --ring: #0a84ff; --ringbg: rgba(10,132,255,0.14); }
+.pk-grid.exp { --ring: #ff453a; --ringbg: rgba(255,69,58,0.12); }
+.pk-grid.inc { --ring: #30d158; --ringbg: rgba(48,209,88,0.12); }
+.pk-tile.add .ic { border-style: dashed; --ring: var(--primary); --ringbg: transparent; color: var(--primary); }
+#pkL .pk-tile.on { border-color: var(--ring); background: var(--ringbg); }
+#pkL .pk-tile.on .ic { background: var(--ring); }
 .re-details svg { width: 14px; height: 14px; vertical-align: -2px; color: #fff; }
-.pk-tile .nm { display: block; font-size: 10px; margin-top: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pk-tile .nm { display: block; font-size: 9.5px; margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pk-tile.on { border-color: var(--primary); background: rgba(10,132,255,0.22); }
 .pk-tile.add { background: none; border: 2px dashed var(--input-bg); color: var(--primary); }
 .pk-chip:active, .pk-tile:active { opacity: 0.7; }
@@ -396,7 +406,7 @@ body {
     <button id="btnRecent">History</button>
     <button id="btnAmex">AMEX</button>
   </div>
-  <h1>Expense Tracker <small class="ver">v2.10</small></h1>
+  <h1>Expense Tracker <small class="ver">v2.11</small></h1>
   <button id="btnNew">+ New</button>
 </div>
 <div class="mode-banner" id="modeBanner" hidden>Test mode: entries go to a sandbox, not your real data.</div>
@@ -770,11 +780,13 @@ function tilesHtml(list, cur) {
       `<span class="nm">${esc(niceName(i.s))}</span></button>`;
   };
   const add = `<button type="button" class="pk-tile add" data-add="l"><span class="ic">\uFF0B</span><span class="nm">New</span></button>`;
-  const grp = [['E', 'Expenses'], ['I', 'Income'], ['O', 'Other']];
-  return grp.map(([g, name]) => {
+  // v2.11: Other first (Transfer is the most used), then Expenses, then Income; no captions,
+  // each group has its own ring colour (blue / red / green)
+  const grp = [['O', 'oth'], ['E', 'exp'], ['I', 'inc']];
+  return grp.map(([g, cls]) => {
     const t = all.filter(i => labelKind(i.k) === g);
-    if (!t.length && g !== 'E') return '';
-    return `<div class="pk-sub">${name}</div><div class="pk-grid">${t.map(tile).join('')}${g === 'E' ? add : ''}</div>`;
+    if (!t.length && g !== 'I') return '';
+    return `<div class="pk-grid ${cls}">${t.map(tile).join('')}${g === 'I' ? add : ''}</div>`;
   }).join('');
 }
 function renderPickers() {

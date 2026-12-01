@@ -63,6 +63,10 @@ booked straight on the asset account (REALESTATE, TFR, PRIAMO), so no exception 
 A label or account the rules have never seen opens a small dialog once ("pick how it is
 grouped"); the answer is saved in `meta/settings.ruleoverj` and always wins.
 
+## v2.11 (1 Dec 2026): group order and coloured rings
+
+Label groups now come in this order: **Other** (Transfer, Appreciation; Transfer is the most used), **Expenses**, **Income**. No captions: each group is its own 5-column grid with a thin line between groups, and every icon sits in a small ring coloured by group (blue = Other, red = Expenses, green = Income; CSS classes `oth` / `exp` / `inc`). A picked tile fills its ring. Tiles are smaller (32 px ring, 17 px icon) so all labels fit at once. The `+ New` tile is last.
+
 ## v2.10 (1 Dec 2026): line icons, labels split by Expenses / Income / Other
 
 Label tiles use simple white line icons (inline SVG in `ICONS`, no emoji): e.g. Transportation = train, Amusements = wine glass, Food = sandwich, Holidays = palm tree, Taxes = bank building. History rows show the same icon. The tiles are grouped under three headers: **Expenses**, **Income** (Salary, Extra, plus any label whose rows are mostly money in, worked out in `buildCatalog` as `CAT.inc`) and **Other** (Transfer, Appreciation). `labelKind(k)` gives the group. A saved picker order without `inc` is rebuilt once on open.
