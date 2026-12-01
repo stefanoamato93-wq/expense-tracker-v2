@@ -49,8 +49,12 @@
 .pk-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 .pk-tile { background: var(--input-bg); border: 2px solid transparent; border-radius: 12px; padding: 8px 2px 6px;
            text-align: center; cursor: pointer; font: inherit; color: var(--text); min-width: 0; }
-.pk-tile .ic { display: block; font-size: 22px; line-height: 26px; height: 26px; }
-.pk-tile .ic.letter { font-size: 16px; font-weight: 700; color: var(--secondary); }
+.pk-tile .ic { display: block; font-size: 22px; line-height: 26px; height: 26px; color: #fff; }
+.pk-tile .ic svg { width: 24px; height: 24px; display: block; margin: 1px auto; }
+.pk-tile .ic.letter { font-size: 16px; font-weight: 700; color: #fff; }
+.pk-sub { font-size: 11px; color: var(--secondary); margin: 8px 2px 5px; }
+.pk-sub:first-child { margin-top: 0; }
+.re-details svg { width: 14px; height: 14px; vertical-align: -2px; color: #fff; }
 .pk-tile .nm { display: block; font-size: 10px; margin-top: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pk-tile.on { border-color: var(--primary); background: rgba(10,132,255,0.22); }
 .pk-tile.add { background: none; border: 2px dashed var(--input-bg); color: var(--primary); }
@@ -392,7 +396,7 @@ body {
     <button id="btnRecent">History</button>
     <button id="btnAmex">AMEX</button>
   </div>
-  <h1>Expense Tracker <small class="ver">v2.9</small></h1>
+  <h1>Expense Tracker <small class="ver">v2.10</small></h1>
   <button id="btnNew">+ New</button>
 </div>
 <div class="mode-banner" id="modeBanner" hidden>Test mode: entries go to a sandbox, not your real data.</div>
@@ -411,7 +415,7 @@ body {
   <!-- Label: every label in your data, as tiles -->
   <div class="card">
     <div class="field-label">Label</div>
-    <div class="pk-grid" id="pkL"></div>
+    <div id="pkL"></div>
   </div>
 
   <!-- Details of the picked label -->
@@ -629,10 +633,33 @@ const ITEM_HEIGHT = 40;
 const PICK = { a: '', l: '', d: '', a2: '', x: '', x2: '' };
 const OPEN = { a: false, a2: false, d: false };
 const TOP = { a: 8, a2: 8, d: 9, x: 0 };
-const ICONS = { GROCERIES: '\u{1F6D2}', RESTAURANTS: '\u{1F37D}\uFE0F', TRANSPORTATION: '\u{1F695}', AMUSEMENTS: '\u{1F389}',
-  FOOD: '\u{1F950}', TRANSFER: '\u{1F501}', BILLS: '\u{1F4A1}', HOUSING: '\u{1F3E0}', WELLBEING: '\u{1F9D8}', CAR: '\u{1F697}',
-  HEALTHCARE: '\u{1F48A}', WORK: '\u{1F4BC}', HOLIDAYS: '\u2708\uFE0F', CLOTHES: '\u{1F455}', PRESENTS: '\u{1F381}',
-  OBJECTS: '\u{1F4E6}', OFFERS: '\u{1F64F}', SALARY: '\u{1F4B6}', TAXES: '\u{1F9FE}', EXTRA: '\u2795', APPRECIATION: '\u{1F4C8}' };
+// v2.10: simple white line icons (inline SVG) instead of emoji
+const SVG = p => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+const ICONS = {
+  GROCERIES: SVG('<path d="M3 9h18l-2 11H5z"/><path d="M8 9l3-5M16 9l-3-5M9 13v4M12 13v4M15 13v4"/>'),
+  RESTAURANTS: SVG('<path d="M5 3v5a2 2 0 0 0 4 0V3M7 3v18"/><path d="M17 21V3c-2 1.5-3 4-3 7v3h3"/>'),
+  TRANSPORTATION: SVG('<rect x="5" y="3" width="14" height="14" rx="3"/><path d="M5 10h14M12 3v7M8 21l2-4M16 21l-2-4"/><path d="M8.5 13.5h.01M15.5 13.5h.01"/>'),
+  AMUSEMENTS: SVG('<path d="M8 3h8l-.5 5a3.5 3.5 0 0 1-7 0z"/><path d="M8.4 6.5h7.2M12 11.5V20M8.5 20h7"/>'),
+  FOOD: SVG('<path d="M3 15 12 5l9 10z"/><path d="M3 15v3h18v-3"/><path d="M5.5 15c1.2.9 2.4.9 3.5 0s2.3-.9 3.5 0 2.3.9 3.5 0 2.3-.9 3 0"/>'),
+  TRANSFER: SVG('<path d="M4 8h15l-3-3M20 16H5l3 3"/>'),
+  BILLS: SVG('<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>'),
+  HOUSING: SVG('<path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>'),
+  WELLBEING: SVG('<path d="M5 20c0-9 5-15 15-15 0 10-5 15-14 15z"/><path d="M5 20 13 12"/>'),
+  CAR: SVG('<path d="M4 15v-3l2-5h12l2 5v3z"/><path d="M4 12h16"/><circle cx="7.5" cy="17.5" r="1.5"/><circle cx="16.5" cy="17.5" r="1.5"/>'),
+  HEALTHCARE: SVG('<rect x="3" y="8.5" width="18" height="7" rx="3.5" transform="rotate(-45 12 12)"/><path d="M9.5 9.5l5 5"/>'),
+  WORK: SVG('<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M3 13h18"/>'),
+  HOLIDAYS: SVG('<path d="M12 21V11"/><path d="M12 11c-1-3-4-4-7-3 2-3 5-3 7 0 2-3 5-3 7 0-3-1-6 0-7 3z"/><path d="M12 11c-3 0-5 2-6 4M12 11c3 0 5 2 6 4M5 21h14"/>'),
+  CLOTHES: SVG('<path d="M8 3 3 6l2 4 2-1v12h10V9l2 1 2-4-5-3c0 2-1.8 3-4 3S8 5 8 3z"/>'),
+  PRESENTS: SVG('<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v9h14v-9M12 8v13"/><path d="M12 8C10 4 7 4 7 6s3 2 5 2zM12 8c2-4 5-4 5-2s-3 2-5 2z"/>'),
+  OBJECTS: SVG('<path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5z"/><path d="M3 7.5 12 12l9-4.5M12 12v9"/>'),
+  OFFERS: SVG('<path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/>'),
+  SALARY: SVG('<rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 9.5h.01M18 14.5h.01"/>'),
+  TAXES: SVG('<path d="M3 20h18M5 17h14M4 9h16l-8-5z"/><path d="M6.5 9v8M10.5 9v8M13.5 9v8M17.5 9v8"/>'),
+  EXTRA: SVG('<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 16v4M17 18h4"/>'),
+  APPRECIATION: SVG('<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>') };
+// v2.10: label tiles are split into Expenses / Income / Other. Income = a label whose rows are
+// mostly money in (CAT.inc, from the data), plus these known ones. Other = moves, not spending.
+const INC_BASE = ['SALARY', 'EXTRA'], OTHER_L = ['TRANSFER', 'APPRECIATION'];
 let CAT = { acct: [], label: [], det: {}, acdf: [] };
 // The picker order is worked out at most once a day and kept on the phone ('et2-cat'),
 // so the app opens with the same chips and tiles every time and nothing jumps while the
@@ -647,7 +674,8 @@ try { const c = JSON.parse(localStorage.getItem(CAT_KEY) || 'null');
     (list || []).forEach(i => { const s = f(i.s), k = REN_UP(s); if (seen.has(k)) return; seen.add(k); out.push(Object.assign({}, i, { k, s })); });
     return out; };
   const old = (CAT.acct || []).some(i => REN_ACCT[i.k]) || (CAT.acdf || []).some(i => REN_NAME[i.k]);
-  if (old) { CAT = Object.assign({}, CAT, { acct: ren(CAT.acct, renA), acdf: ren(CAT.acdf, renN) }); CAT_AT = 0; } }
+  if (old) { CAT = Object.assign({}, CAT, { acct: ren(CAT.acct, renA), acdf: ren(CAT.acdf, renN) }); CAT_AT = 0; }
+  if (!Array.isArray(CAT.inc)) CAT_AT = 0; }   // v2.10: saved before income labels: rebuild once
 function refreshCatalog() {
   if (!BASE_RULES || !BASE_RULES.cats || !lastSnapAt) return;          // wait for rules + History
   if (CAT_AT && Date.now() - CAT_AT < CAT_EVERY) return;               // fresh enough
@@ -684,18 +712,28 @@ function fallbackCats() {
 }
 function buildCatalog() {
   const C = (BASE_RULES && BASE_RULES.cats) || fallbackCats();
-  const rA = {}, rL = {}, rD = {}, rX = {};
+  const rA = {}, rL = {}, rD = {}, rX = {}, sg = {};
   const bump = (o, raw) => { const s = String(raw == null ? '' : raw).trim(), k = NORM(s); if (!k) return;
     const e = o[k] || (o[k] = { n: 0, s }); e.n++; };
   VIEW_ROWS.forEach(r => {
     const t = r._tx, l = NORM(t.l); if (!NORM(t.a) || !l) return;
     bump(rA, t.a); bump(rL, t.l); bump(rD[l] || (rD[l] = {}), t.dt); bump(rX, t.acdf);
+    const v = toNum(t.v), g = sg[l] || (sg[l] = { p: 0, n: 0 }); if (v) { g.n++; if (v > 0) g.p++; }
   });
+  // v2.10: income labels = mostly money in, also from the usual amounts (12 months, p = mostly in)
+  const U = (C && C.amt) || {};
+  for (const k in U) { const l = k.split('|')[0], g = sg[l] || (sg[l] = { p: 0, n: 0 }); g.n += 2; if (U[k].p) g.p += 2; }
+  const inc = Object.keys(sg).filter(l => OTHER_L.indexOf(l) < 0 && sg[l].n >= 3 && sg[l].p * 2 > sg[l].n);
   const label = ranked(C.label, rL, EXTRA.label), det = {};
   label.forEach(i => { det[i.k] = ranked((C.label[i.k] && C.label[i.k][2]) || {}, rD[i.k] || {}, EXTRA.det[i.k]); });
   let acdf = ranked(C.acdf || {}, rX, EXTRA.acdf);
   if (!acdf.length) acdf = ranked(fallbackCats().acdf, {}, []);
-  return { acct: ranked(C.acct, rA, EXTRA.acct), label, det, acdf };
+  return { acct: ranked(C.acct, rA, EXTRA.acct), label, det, acdf, inc };
+}
+// v2.10: 'E' expenses, 'I' income, 'O' other (transfer, appreciation)
+function labelKind(k) {
+  if (OTHER_L.indexOf(k) >= 0) return 'O';
+  return (INC_BASE.indexOf(k) >= 0 || (CAT.inc || []).indexOf(k) >= 0) ? 'I' : 'E';
 }
 function isTransferPick() { return NORM(PICK.l) === 'TRANSFER'; }
 // v2.8: an account that holds several assets in the data (DIRECTA, TRADE REPUBLIC, DEGIRO, OBJECTS)
@@ -725,12 +763,19 @@ function chipsHtml(key, list, cur) {
 function tilesHtml(list, cur) {
   const ck = NORM(cur);
   const all = (ck && !list.some(i => i.k === ck)) ? list.concat([{ k: ck, s: cur }]) : list;
-  return all.map(i => {
+  const tile = i => {
     const ic = ICONS[i.k];
     return `<button type="button" class="pk-tile${i.k === ck ? ' on' : ''}" data-k="l" data-v="${esc(i.s)}">` +
       (ic ? `<span class="ic">${ic}</span>` : `<span class="ic letter">${esc(i.s.charAt(0).toUpperCase())}</span>`) +
       `<span class="nm">${esc(niceName(i.s))}</span></button>`;
-  }).join('') + `<button type="button" class="pk-tile add" data-add="l"><span class="ic">\uFF0B</span><span class="nm">New</span></button>`;
+  };
+  const add = `<button type="button" class="pk-tile add" data-add="l"><span class="ic">\uFF0B</span><span class="nm">New</span></button>`;
+  const grp = [['E', 'Expenses'], ['I', 'Income'], ['O', 'Other']];
+  return grp.map(([g, name]) => {
+    const t = all.filter(i => labelKind(i.k) === g);
+    if (!t.length && g !== 'E') return '';
+    return `<div class="pk-sub">${name}</div><div class="pk-grid">${t.map(tile).join('')}${g === 'E' ? add : ''}</div>`;
+  }).join('');
 }
 function renderPickers() {
   const $ = id => document.getElementById(id);
