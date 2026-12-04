@@ -63,6 +63,10 @@ booked straight on the asset account (REALESTATE, TFR, PRIAMO), so no exception 
 A label or account the rules have never seen opens a small dialog once ("pick how it is
 grouped"); the answer is saved in `meta/settings.ruleoverj` and always wins.
 
+## v2.14 (4 Dec 2026): all labels in one grid
+
+Other, Expenses and Income tiles now share one 5-column grid (no separate boxes, no dividers) to save space. The order stays Other, Expenses, Income, then `+ New`. Each tile keeps its group ring colour through its own class (`pk-tile oth` / `exp` / `inc`).
+
 ## v2.13 (4 Dec 2026): Submit next to the amount
 
 v2.12 was still not enough on iPhone. Submit (`#btnSubmit`) now sits on the amount line, right of the sign and the number, above the usual chips and the keypad, so it is never near Safari's bottom bar. Cancel Edit shows under that line when editing. The separate Submit card is gone and the keypad is a bit lower again (6 px padding, 19 px digits).

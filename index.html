@@ -58,9 +58,9 @@
   font-size: 16px; line-height: 1; color: #fff; box-sizing: border-box; }
 .pk-tile .ic svg { width: 17px; height: 17px; display: block; }
 .pk-tile .ic.letter { font-size: 13px; font-weight: 700; color: #fff; }
-.pk-grid.oth { --ring: #0a84ff; --ringbg: rgba(10,132,255,0.14); }
-.pk-grid.exp { --ring: #ff453a; --ringbg: rgba(255,69,58,0.12); }
-.pk-grid.inc { --ring: #30d158; --ringbg: rgba(48,209,88,0.12); }
+.pk-tile.oth { --ring: #0a84ff; --ringbg: rgba(10,132,255,0.14); }
+.pk-tile.exp { --ring: #ff453a; --ringbg: rgba(255,69,58,0.12); }
+.pk-tile.inc { --ring: #30d158; --ringbg: rgba(48,209,88,0.12); }
 .pk-tile.add .ic { border-style: dashed; --ring: var(--primary); --ringbg: transparent; color: var(--primary); }
 #pkL .pk-tile.on { border-color: var(--ring); background: var(--ringbg); }
 #pkL .pk-tile.on .ic { background: var(--ring); }
@@ -412,7 +412,7 @@ body {
     <button id="btnRecent">History</button>
     <button id="btnAmex">AMEX</button>
   </div>
-  <h1>Expense Tracker <small class="ver">v2.13</small></h1>
+  <h1>Expense Tracker <small class="ver">v2.14</small></h1>
   <button id="btnNew">+ New</button>
 </div>
 <div class="mode-banner" id="modeBanner" hidden>Test mode: entries go to a sandbox, not your real data.</div>
@@ -785,12 +785,12 @@ function tilesHtml(list, cur) {
   const add = `<button type="button" class="pk-tile add" data-add="l"><span class="ic">\uFF0B</span><span class="nm">New</span></button>`;
   // v2.11: Other first (Transfer is the most used), then Expenses, then Income; no captions,
   // each group has its own ring colour (blue / red / green)
+  // v2.14: one grid for all labels (saves space); Other first, then Expenses, then Income,
+  // each tile keeps its group ring colour (blue / red / green)
   const grp = [['O', 'oth'], ['E', 'exp'], ['I', 'inc']];
-  return grp.map(([g, cls]) => {
-    const t = all.filter(i => labelKind(i.k) === g);
-    if (!t.length && g !== 'I') return '';
-    return `<div class="pk-grid ${cls}">${t.map(tile).join('')}${g === 'I' ? add : ''}</div>`;
-  }).join('');
+  return `<div class="pk-grid">${grp.map(([g, cls]) =>
+    all.filter(i => labelKind(i.k) === g).map(i => tile(i).replace('class="pk-tile', `class="pk-tile ${cls}`)).join('')
+  ).join('')}${add}</div>`;
 }
 function renderPickers() {
   const $ = id => document.getElementById(id);
