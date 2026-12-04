@@ -63,6 +63,10 @@ booked straight on the asset account (REALESTATE, TFR, PRIAMO), so no exception 
 A label or account the rules have never seen opens a small dialog once ("pick how it is
 grouped"); the answer is saved in `meta/settings.ruleoverj` and always wins.
 
+## v2.15 (4 Dec 2026): blue + green on top, red below
+
+Two grids: the first row holds Other (blue: Transfer, Appreciation) and Income (green: Extra, Salary) side by side; Expenses (red) follow below a thin line, then `+ New`.
+
 ## v2.14 (4 Dec 2026): all labels in one grid
 
 Other, Expenses and Income tiles now share one 5-column grid (no separate boxes, no dividers) to save space. The order stays Other, Expenses, Income, then `+ New`. Each tile keeps its group ring colour through its own class (`pk-tile oth` / `exp` / `inc`).
