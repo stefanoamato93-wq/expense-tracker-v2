@@ -112,7 +112,8 @@ body {
   display: flex; justify-content: space-between; align-items: center;
   position: sticky; top: 0; z-index: 100;
 }
-.header h1 { font-size: 17px; font-weight: 600; }
+.header h1 { font-size: 17px; font-weight: 600; white-space: nowrap; }
+.header button { white-space: nowrap; }   /* v2.12: header stays one line on the phone */
 .header-left { display: flex; align-items: center; gap: 2px; }
 .header button {
   background: none; border: none; color: var(--primary); font-size: 15px;
