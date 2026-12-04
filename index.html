@@ -80,6 +80,10 @@
 .amt-num { font-size: 32px; font-weight: 700; min-width: 80px; text-align: center; }
 .amt-num.empty { color: #48484a; }
 .amt-eur { font-size: 24px; color: var(--secondary); }
+/* v2.13: Submit on the amount line (right), amount on the left */
+.amt-line { justify-content: flex-start; }
+.amt-line #btnSubmit { width: auto; margin-left: auto; padding: 10px 26px; border-radius: 20px; }
+#cardAmount #btnCancel { margin: 0 0 6px; padding: 8px; }
 .header h1 .ver { font-size: 11px; font-weight: 400; color: var(--secondary); }
 .amt-usual { margin-bottom: 6px; }
 .amt-chips { display: flex; gap: 6px; }
@@ -87,8 +91,8 @@
                     font: inherit; font-size: 16px; font-weight: 600; color: var(--text); cursor: pointer; }
 .amt-chips button.on { border-color: var(--primary); color: var(--primary); }
 .amt-pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
-.amt-pad button { background: var(--input-bg); border: none; border-radius: 10px; padding: 8px 0; font: inherit;
-                  font-size: 20px; font-weight: 500; color: var(--text); cursor: pointer; user-select: none; -webkit-user-select: none; }
+.amt-pad button { background: var(--input-bg); border: none; border-radius: 10px; padding: 6px 0; font: inherit;
+                  font-size: 19px; font-weight: 500; color: var(--text); cursor: pointer; user-select: none; -webkit-user-select: none; }
 .amt-pad button.g { background: #3a3a3c; font-size: 17px; }
 .amt-pad button:active, .amt-chips button:active { opacity: 0.6; }
 </style>
@@ -408,7 +412,7 @@ body {
     <button id="btnRecent">History</button>
     <button id="btnAmex">AMEX</button>
   </div>
-  <h1>Expense Tracker <small class="ver">v2.12</small></h1>
+  <h1>Expense Tracker <small class="ver">v2.13</small></h1>
   <button id="btnNew">+ New</button>
 </div>
 <div class="mode-banner" id="modeBanner" hidden>Test mode: entries go to a sandbox, not your real data.</div>
@@ -457,19 +461,16 @@ body {
     <div class="amt-line">
       <button type="button" class="amt-sign neg" id="amtSign" aria-label="Expense or income">−</button>
       <span class="amt-num empty" id="amtNum">0</span><span class="amt-eur">€</span>
+      <!-- v2.13: Submit sits next to the amount, high on the screen, never under Safari's bar -->
+      <button class="btn btn-primary" id="btnSubmit">Submit</button>
     </div>
+    <button class="btn btn-secondary hidden" id="btnCancel">Cancel Edit</button>
     <input type="hidden" id="manualValue" value="">
     <div class="amt-usual hidden" id="amtUsualBox">
       <div class="field-label" id="amtUsualTitle">Your usual</div>
       <div class="amt-chips" id="amtUsual"></div>
     </div>
     <div class="amt-pad" id="amtPad"></div>
-  </div>
-
-  <!-- Submit -->
-  <div class="card">
-    <button class="btn btn-primary" id="btnSubmit">Submit</button>
-    <button class="btn btn-secondary hidden" id="btnCancel">Cancel Edit</button>
   </div>
 
   <!-- Tools -->

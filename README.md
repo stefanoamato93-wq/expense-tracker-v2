@@ -63,6 +63,10 @@ booked straight on the asset account (REALESTATE, TFR, PRIAMO), so no exception 
 A label or account the rules have never seen opens a small dialog once ("pick how it is
 grouped"); the answer is saved in `meta/settings.ruleoverj` and always wins.
 
+## v2.13 (4 Dec 2026): Submit next to the amount
+
+v2.12 was still not enough on iPhone. Submit (`#btnSubmit`) now sits on the amount line, right of the sign and the number, above the usual chips and the keypad, so it is never near Safari's bottom bar. Cancel Edit shows under that line when editing. The separate Submit card is gone and the keypad is a bit lower again (6 px padding, 19 px digits).
+
 ## v2.12 (4 Dec 2026): shorter entry screen
 
 On iPhone, with everything preset, Submit sat under Safari's bottom bar. The page is now shorter: smaller header, card padding and gaps, a lower keypad (8 px button padding, 20 px digits), smaller amount line and usual chips, a slimmer Submit. The page also has 90 px of empty space under the last card, so Submit can always scroll above the Safari bar.
