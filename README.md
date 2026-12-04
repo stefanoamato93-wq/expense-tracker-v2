@@ -63,6 +63,10 @@ booked straight on the asset account (REALESTATE, TFR, PRIAMO), so no exception 
 A label or account the rules have never seen opens a small dialog once ("pick how it is
 grouped"); the answer is saved in `meta/settings.ruleoverj` and always wins.
 
+## v2.12 (4 Dec 2026): shorter entry screen
+
+On iPhone, with everything preset, Submit sat under Safari's bottom bar. The page is now shorter: smaller header, card padding and gaps, a lower keypad (8 px button padding, 20 px digits), smaller amount line and usual chips, a slimmer Submit. The page also has 90 px of empty space under the last card, so Submit can always scroll above the Safari bar.
+
 ## v2.11 (1 Dec 2026): group order and coloured rings
 
 Label groups now come in this order: **Other** (Transfer, Appreciation; Transfer is the most used), **Expenses**, **Income**. No captions: each group is its own 5-column grid with a thin line between groups, and every icon sits in a small ring coloured by group (blue = Other, red = Expenses, green = Income; CSS classes `oth` / `exp` / `inc`). A picked tile fills its ring. Tiles are smaller (32 px ring, 17 px icon) so all labels fit at once. The `+ New` tile is last.

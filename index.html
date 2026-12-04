@@ -73,22 +73,22 @@
            border: 1px solid var(--border); background: var(--input-bg); color: var(--text); font: inherit; font-size: 16px; }
 .pk-none { font-size: 13px; color: var(--secondary); padding: 6px 2px; }
 /* amount keypad */
-.amt-line { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 2px 0 8px; }
-.amt-sign { width: 40px; height: 40px; border-radius: 20px; border: none; font-size: 22px; font-weight: 700;
+.amt-line { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 0 0 4px; }
+.amt-sign { width: 34px; height: 34px; border-radius: 17px; border: none; font-size: 22px; font-weight: 700;
             cursor: pointer; background: rgba(48,209,88,0.18); color: var(--success); }
 .amt-sign.neg { background: rgba(255,69,58,0.18); color: var(--danger); }
-.amt-num { font-size: 38px; font-weight: 700; min-width: 80px; text-align: center; }
+.amt-num { font-size: 32px; font-weight: 700; min-width: 80px; text-align: center; }
 .amt-num.empty { color: #48484a; }
 .amt-eur { font-size: 24px; color: var(--secondary); }
 .header h1 .ver { font-size: 11px; font-weight: 400; color: var(--secondary); }
-.amt-usual { margin-bottom: 8px; }
+.amt-usual { margin-bottom: 6px; }
 .amt-chips { display: flex; gap: 6px; }
-.amt-chips button { flex: 1; background: var(--input-bg); border: 1.5px solid transparent; border-radius: 14px; padding: 9px 0;
+.amt-chips button { flex: 1; background: var(--input-bg); border: 1.5px solid transparent; border-radius: 14px; padding: 6px 0;
                     font: inherit; font-size: 16px; font-weight: 600; color: var(--text); cursor: pointer; }
 .amt-chips button.on { border-color: var(--primary); color: var(--primary); }
-.amt-pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-.amt-pad button { background: var(--input-bg); border: none; border-radius: 10px; padding: 13px 0; font: inherit;
-                  font-size: 22px; font-weight: 500; color: var(--text); cursor: pointer; user-select: none; -webkit-user-select: none; }
+.amt-pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+.amt-pad button { background: var(--input-bg); border: none; border-radius: 10px; padding: 8px 0; font: inherit;
+                  font-size: 20px; font-weight: 500; color: var(--text); cursor: pointer; user-select: none; -webkit-user-select: none; }
 .amt-pad button.g { background: #3a3a3c; font-size: 17px; }
 .amt-pad button:active, .amt-chips button:active { opacity: 0.6; }
 </style>
@@ -108,7 +108,7 @@ body {
   padding: 0 0 env(safe-area-inset-bottom);
 }
 .header {
-  background: var(--card); padding: 16px 20px; border-bottom: 0.5px solid var(--border);
+  background: var(--card); padding: 8px 16px; border-bottom: 0.5px solid var(--border);
   display: flex; justify-content: space-between; align-items: center;
   position: sticky; top: 0; z-index: 100;
 }
@@ -118,10 +118,11 @@ body {
   background: none; border: none; color: var(--primary); font-size: 15px;
   font-weight: 500; cursor: pointer; padding: 8px;
 }
-.container { padding: 8px 12px; max-width: 500px; margin: 0 auto; }
+/* v2.12: shorter page + room under Submit so Safari's bottom bar never covers it */
+.container { padding: 6px 10px 90px; max-width: 500px; margin: 0 auto; }
 .card {
-  background: var(--card); border-radius: var(--radius); padding: 10px 12px;
-  margin-bottom: 6px;
+  background: var(--card); border-radius: var(--radius); padding: 8px 10px;
+  margin-bottom: 5px;
 }
 .field-label {
   font-size: 12px; font-weight: 500; color: var(--secondary);
@@ -192,7 +193,7 @@ body {
 <style>
 /* Buttons */
 .btn {
-  width: 100%; padding: 14px; border: none; border-radius: 12px;
+  width: 100%; padding: 11px; border: none; border-radius: 12px;
   font-size: 16px; font-weight: 600; cursor: pointer; transition: opacity 0.2s;
 }
 .btn:active { opacity: 0.7; }
@@ -406,7 +407,7 @@ body {
     <button id="btnRecent">History</button>
     <button id="btnAmex">AMEX</button>
   </div>
-  <h1>Expense Tracker <small class="ver">v2.11</small></h1>
+  <h1>Expense Tracker <small class="ver">v2.12</small></h1>
   <button id="btnNew">+ New</button>
 </div>
 <div class="mode-banner" id="modeBanner" hidden>Test mode: entries go to a sandbox, not your real data.</div>
