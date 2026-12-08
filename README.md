@@ -63,6 +63,11 @@ booked straight on the asset account (REALESTATE, TFR, PRIAMO), so no exception 
 A label or account the rules have never seen opens a small dialog once ("pick how it is
 grouped"); the answer is saved in `meta/settings.ruleoverj` and always wins.
 
+## v2.21 (8 Dec 2026): Split in whole euros
+
+- No decimals: every Split part (Offers, Friends, per account, ÷k) is rounded to the nearest euro (`parseEur`, `fmtEur`); the total is whole, so "Me" is whole too. E.g. 143 ÷2 = Offers 72, Me 71.
+- The summary line is shorter ("Me" instead of "My share", 13 px) and each "name amount €" stays on one line (no-break space before €, `.nb` nowrap), so € never wraps alone.
+
 ## v2.20 (8 Dec 2026): Split, more options
 
 - The first row is now **Offers** (was "Marta"). Both rows (Offers, Friends) have the quick buttons **0 ÷2 ÷3 ÷k +**: `0` empties the row; `÷k` = k people share what the other row does not cover, I keep one share and this row gets the rest; `+` adds one person (÷5, ÷6 ... and applies it; `SPLIT.k`).

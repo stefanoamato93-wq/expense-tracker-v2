@@ -122,7 +122,9 @@ button.tl:disabled { opacity: 0.35; }
 #spToAmt .split-row .sl { width: 96px; }
 .split-row .aic { display: inline-block; width: 14px; height: 14px; margin-right: 4px; vertical-align: -2px; }
 .split-row .aic svg { width: 14px; height: 14px; display: block; }
-.split-sum { font-size: 14px; padding: 2px 2px 0; }
+.split-sum { font-size: 13px; padding: 2px 2px 0; line-height: 1.45; }
+.split-sum .nb { white-space: nowrap; }
+.split-row .sp-rest { white-space: nowrap; }
 .split-sum b { color: var(--text); }
 .split-sum .bad { color: var(--danger); }
 </style>
@@ -442,7 +444,7 @@ body {
     <button id="btnRecent">History</button>
     <button id="btnAmex">AMEX</button>
   </div>
-  <h1>Expense Tracker <small class="ver">v2.20</small></h1>
+  <h1>Expense Tracker <small class="ver">v2.21</small></h1>
   <button id="btnNew">+ New</button>
 </div>
 <div class="mode-banner" id="modeBanner" hidden>Test mode: entries go to a sandbox, not your real data.</div>
@@ -1016,8 +1018,10 @@ const SPLIT = { on: false, to: ['SATISPAY'], amt: {}, k: { o: 4, f: 4 } };
 const SPLIT_TO = ['SATISPAY', 'PAYPAL', 'SPLITWISE', 'REVOLUT', 'CASH'];
 const r2 = x => Math.round(x * 100) / 100;
 // v2.20: a box can hold different quotes added up, e.g. "35+45+12,5" = 92,5
-const parseEur = s => { const n = String(s || '').replace(/\s/g, '').split('+').reduce((t, x) => { const v = parseFloat(x.replace(',', '.')); return t + (isFinite(v) && v > 0 ? v : 0); }, 0); return n > 0 ? r2(n) : 0; };
-const fmtEur = n => (Math.round(n * 100) % 100 ? n.toFixed(2).replace('.', ',') : String(Math.round(n)));
+// v2.21: whole euros only, every part rounded to the nearest euro (the total is whole, so the rest is too)
+const parseEur = s => { const n = String(s || '').replace(/\s/g, '').split('+').reduce((t, x) => { const v = parseFloat(x.replace(',', '.')); return t + (isFinite(v) && v > 0 ? v : 0); }, 0); return n > 0 ? Math.round(n) : 0; };
+const fmtEur = n => String(Math.round(n));
+const EUR = '\u00a0€';   // no line break between the number and €
 function entryDate() { const v = document.getElementById('fDate').value; return /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : isoDate(new Date()); }
 function setEntryDate(iso) { const el = document.getElementById('fDate'); el.value = iso || isoDate(new Date()); drawDate(); }
 function drawDate() {
@@ -1075,13 +1079,14 @@ function drawSplit() {
     `<button type="button" class="tl${SPLIT.to.indexOf(a) >= 0 ? ' on' : ''}" data-spto="${a}">${acctIcon('a2', a)}${tcase(a)}</button>`).join(''));
   const p = splitParts();
   const rest = box.querySelector('[data-sprest]');
-  if (rest) { const x = p.per[p.per.length - 1]; rest.textContent = (x ? fmtEur(Math.max(0, x.v)) : '0') + ' €'; rest.classList.toggle('bad', !!x && x.v < 0); }
-  const where = p.per.filter(x => x.v > 0).map(x => tcase(x.a) + (p.per.length > 1 ? ' ' + fmtEur(x.v) : '')).join(' + ');
+  if (rest) { const x = p.per[p.per.length - 1]; rest.textContent = (x ? fmtEur(Math.max(0, x.v)) : '0') + EUR; rest.classList.toggle('bad', !!x && x.v < 0); }
+  const nb = s => `<span class="nb">${s}</span>`;   // v2.21: each "name amount €" stays on one line
+  const where = p.per.filter(x => x.v > 0).map(x => nb(tcase(x.a) + (p.per.length > 1 ? '\u00a0' + fmtEur(x.v) : ''))).join(' + ');
   document.getElementById('spSum').innerHTML = !p.total ? 'Type the total paid, then the parts.'
-    : p.mine < 0 ? `<span class="bad">The parts are more than the total (${fmtEur(p.total)} €)</span>`
-    : !p.perOk ? `<span class="bad">The accounts are more than the friends' part (${fmtEur(p.fr)} €)</span>`
-    : `My share <b>${fmtEur(p.mine)} €</b>` + (p.offers ? ` · Offers <b>${fmtEur(p.offers)} €</b>` : '') +
-      (p.fr ? ` · Friends <b>${fmtEur(p.fr)} €</b> → ${where}` : '') + ` = ${fmtEur(p.total)} €`;
+    : p.mine < 0 ? `<span class="bad">The parts are more than the total (${fmtEur(p.total)}${EUR})</span>`
+    : !p.perOk ? `<span class="bad">The accounts are more than the friends' part (${fmtEur(p.fr)}${EUR})</span>`
+    : nb(`Me <b>${fmtEur(p.mine)}${EUR}</b>`) + (p.offers ? ' · ' + nb(`Offers <b>${fmtEur(p.offers)}${EUR}</b>`) : '') +
+      (p.fr ? ' · ' + nb(`Friends <b>${fmtEur(p.fr)}${EUR}</b>`) + ` → ${where}` : '') + ' ' + nb(`= ${fmtEur(p.total)}${EUR}`);
 }
 function resetSplit() {
   SPLIT.on = false; SPLIT.to = ['SATISPAY']; SPLIT.amt = {}; SPLIT.k = { o: 4, f: 4 };
