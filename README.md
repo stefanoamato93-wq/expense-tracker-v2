@@ -63,6 +63,10 @@ booked straight on the asset account (REALESTATE, TFR, PRIAMO), so no exception 
 A label or account the rules have never seen opens a small dialog once ("pick how it is
 grouped"); the answer is saved in `meta/settings.ruleoverj` and always wins.
 
+## v2.24 (8 Dec 2026): + Other as wide as the other chips
+
+- A `<select>` is as wide as its longest account name, so **+ Other** is now a chip-sized label (`.sp-addw`) with the real menu laid over it, invisible (`#spAddSel`, opacity 0). Tapping it still opens the phone's account list.
+
 ## v2.23 (8 Dec 2026): + Other in plain grey
 
 - The **+ Other** menu now looks like an unpicked chip (grey fill, grey text, no blue dashed border), so it no longer seems selected.

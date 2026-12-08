@@ -125,8 +125,9 @@ button.tl:disabled { opacity: 0.35; }
 .split-sum { font-size: 13px; padding: 2px 2px 0; line-height: 1.45; }
 .split-sum .nb { white-space: nowrap; }
 /* v2.23: + Other looks like an unpicked chip (same grey, no blue, no dashed line) */
-select.tl.sp-add { appearance: none; -webkit-appearance: none; border-radius: 14px; background: var(--input-bg); font-family: inherit;
-  color: var(--secondary); border: 1.5px solid transparent; font-size: 14px; padding: 7px 10px; }
+.sp-addw { position: relative; display: inline-block; background: var(--input-bg); color: var(--secondary); border: 1.5px solid transparent;
+  border-radius: 14px; padding: 7px 10px; font-size: 14px; white-space: nowrap; }
+.sp-addw select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: 16px; cursor: pointer; }
 .split-row .sp-rest { white-space: nowrap; }
 .split-sum b { color: var(--text); }
 .split-sum .bad { color: var(--danger); }
@@ -447,7 +448,7 @@ body {
     <button id="btnRecent">History</button>
     <button id="btnAmex">AMEX</button>
   </div>
-  <h1>Expense Tracker <small class="ver">v2.23</small></h1>
+  <h1>Expense Tracker <small class="ver">v2.24</small></h1>
   <button id="btnNew">+ New</button>
 </div>
 <div class="mode-banner" id="modeBanner" hidden>Test mode: entries go to a sandbox, not your real data.</div>
@@ -1030,8 +1031,9 @@ function splitAddAcct(a) {
 }
 function splitOtherHtml() {   // menu of every other account (text only)
   const list = withExtra(CAT.acct || [], EXTRA.acct).filter(i => i.k && SPLIT_TO.indexOf(i.k) < 0 && i.k !== NORM(PICK.a));
-  return `<select class="tl sp-add" id="spAddSel" aria-label="Another account"><option value="">+ Other</option>` +
-    list.map(i => `<option value="${esc(i.k)}">${esc(tcase(i.k))}</option>`).join('') + `</select>`;
+  // v2.24: a chip-sized label with the real menu laid over it, invisible (a select is as wide as its longest name)
+  return `<span class="sp-addw">+ Other<select id="spAddSel" aria-label="Another account"><option value="">+ Other</option>` +
+    list.map(i => `<option value="${esc(i.k)}">${esc(tcase(i.k))}</option>`).join('') + `</select></span>`;
 }
 const r2 = x => Math.round(x * 100) / 100;
 // v2.20: a box can hold different quotes added up, e.g. "35+45+12,5" = 92,5
