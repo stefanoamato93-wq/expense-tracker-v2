@@ -63,6 +63,10 @@ booked straight on the asset account (REALESTATE, TFR, PRIAMO), so no exception 
 A label or account the rules have never seen opens a small dialog once ("pick how it is
 grouped"); the answer is saved in `meta/settings.ruleoverj` and always wins.
 
+## v2.23 (8 Dec 2026): + Other in plain grey
+
+- The **+ Other** menu now looks like an unpicked chip (grey fill, grey text, no blue dashed border), so it no longer seems selected.
+
 ## v2.22 (8 Dec 2026): Split, any pay-back account
 
 - After the pay-back chips, a **+ Other** menu (`#spAddSel`, text only) lists every other account (not the card itself). Picking one adds it as a chip and turns it on; added accounts stay in the chip list on this phone (localStorage `et2-split-to-v1`, `splitAddAcct()`).
