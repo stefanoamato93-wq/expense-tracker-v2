@@ -110,12 +110,14 @@ button.tl.on { border-color: var(--primary); color: var(--primary); }
 button.tl:disabled { opacity: 0.35; }
 .split-box { background: rgba(10,132,255,0.07); border: 1px solid rgba(10,132,255,0.35); border-radius: 12px; padding: 8px; margin-bottom: 8px; }
 .split-row { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; flex-wrap: wrap; }
-.split-row .sl { width: 108px; font-size: 13px; color: var(--secondary); }
+.split-row .sl { width: 58px; font-size: 13px; color: var(--secondary); line-height: 1.15; }
 .split-row .sl small { font-size: 11px; }
-.split-row input { width: 72px; background: var(--input-bg); color: var(--text); border: 1.5px solid transparent; border-radius: 12px;
+.split-row input { width: 68px; background: var(--input-bg); color: var(--text); border: 1.5px solid transparent; border-radius: 12px;
   padding: 6px 8px; font: inherit; font-size: 16px; text-align: right; }
 .split-row .sq { display: flex; gap: 4px; flex-wrap: wrap; }
 .split-row .sq button.tl { padding: 6px 8px; font-size: 13px; }
+.split-row .aic { display: inline-block; width: 14px; height: 14px; margin-right: 4px; vertical-align: -2px; }
+.split-row .aic svg { width: 14px; height: 14px; display: block; }
 .split-sum { font-size: 14px; padding: 2px 2px 0; }
 .split-sum b { color: var(--text); }
 .split-sum .bad { color: var(--danger); }
@@ -436,7 +438,7 @@ body {
     <button id="btnRecent">History</button>
     <button id="btnAmex">AMEX</button>
   </div>
-  <h1>Expense Tracker <small class="ver">v2.18</small></h1>
+  <h1>Expense Tracker <small class="ver">v2.19</small></h1>
   <button id="btnNew">+ New</button>
 </div>
 <div class="mode-banner" id="modeBanner" hidden>Test mode: entries go to a sandbox, not your real data.</div>
@@ -492,18 +494,17 @@ body {
     <!-- v2.18: date of the entry (new and edit) and Split (one total -> my share, Marta, friends) -->
     <div class="amt-tools">
       <input type="date" id="fDate" aria-label="Date">
-      <button type="button" class="tl" data-dq="0">Today</button>
       <button type="button" class="tl" data-dq="-1">Yesterday</button>
       <button type="button" class="tl split-btn" id="btnSplit" aria-expanded="false">Split</button>
     </div>
     <div class="split-box hidden" id="splitBox">
-      <div class="split-row"><span class="sl">Marta <small>(Offers)</small></span>
+      <div class="split-row"><span class="sl">Marta<br><small>Offers</small></span>
         <input type="text" inputmode="decimal" id="spMarta" placeholder="0" autocomplete="off">
         <span class="sq"><button type="button" class="tl" data-sp="half">½</button></span></div>
-      <div class="split-row"><span class="sl">Friends pay back</span>
+      <div class="split-row"><span class="sl">Friends<br><small>pay back</small></span>
         <input type="text" inputmode="decimal" id="spFr" placeholder="0" autocomplete="off">
         <span class="sq"><button type="button" class="tl" data-sp="2">÷2</button><button type="button" class="tl" data-sp="3">÷3</button><button type="button" class="tl" data-sp="4">÷4</button><button type="button" class="tl" data-sp="5">÷5</button></span></div>
-      <div class="split-row"><span class="sl">on</span><span class="sq" id="spTo"></span></div>
+      <div class="split-row"><span class="sl">on</span><span class="sq sto" id="spTo"></span></div>
       <div class="split-sum" id="spSum"></div>
     </div>
     <input type="hidden" id="manualValue" value="">
