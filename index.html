@@ -416,7 +416,7 @@ body {
     <button id="btnRecent">History</button>
     <button id="btnAmex">AMEX</button>
   </div>
-  <h1>Expense Tracker <small class="ver">v2.16</small></h1>
+  <h1>Expense Tracker <small class="ver">v2.17</small></h1>
   <button id="btnNew">+ New</button>
 </div>
 <div class="mode-banner" id="modeBanner" hidden>Test mode: entries go to a sandbox, not your real data.</div>
@@ -696,7 +696,25 @@ const ACCT_ICONS = {
   TRENITALIA: ICONS.TRANSPORTATION };
 ACCT_ICONS.TRADEREPUBLIC = ACCT_ICONS['TRADE REPUBLIC'];   // old name, still in older rows
 ACCT_ICONS['FINECO CREDIT'] = ACCT_ICONS.AMEX;
-const acctIcon = (key, k) => (key === 'a' || key === 'a2') && ACCT_ICONS[k] ? `<span class="aic">${ACCT_ICONS[k]}</span>` : '';
+// v2.17: icons for the rest of the accounts; any other account gets the standard coin
+const SHIELD = '<path d="M12 3 5 6v5c0 4.5 3 8 7 10 4-2 7-5.5 7-10V6z"/>';
+Object.assign(ACCT_ICONS, {
+  ITALO: ICONS.TRANSPORTATION,
+  PRIAMO: SVG('<path d="M5 11a7 6 0 0 1 13-2l2-.5v4l-2 .5a7 6 0 0 1-2.5 3V19h-2.5v-1.6a8 8 0 0 1-3 0V19H7.5v-2.2A6 6 0 0 1 5 11z"/><path d="M10 7.5h3M15 11h.01"/>'),
+  TFR: SVG('<path d="M7 3h10M7 21h10M8 3v3a4 4 0 0 0 8 0V3M8 21v-3a4 4 0 0 1 8 0v3"/>'),
+  UPWORK: SVG('<rect x="4" y="5" width="16" height="11" rx="1.5"/><path d="M2 19h20"/>'),
+  CREDITS: SVG('<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>'),
+  DEBTS: SVG('<circle cx="12" cy="12" r="9"/><path d="M8 12h8"/>'),
+  UNIPOL: SVG(SHIELD),
+  ALLIANZ: SVG(SHIELD + '<path d="M9 12l2 2 4-4"/>'),
+  TFRTAXES: ICONS.TAXES,
+  FIDELITY: SVG('<ellipse cx="12" cy="6" rx="7" ry="2.5"/><path d="M5 6v4c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5V6M5 10v4c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5v-4M5 14v4c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5v-4"/>'),
+  AROMI: ICONS.RESTAURANTS,
+  CAPGAIN: ICONS.APPRECIATION,
+  'REAL ESTATE': ICONS.HOUSING,
+  REALESTATE: ICONS.HOUSING });
+const ACCT_STD = SVG('<circle cx="12" cy="12" r="9"/><path d="M15 8.5a4 4 0 1 0 0 7M7.5 11h5M7.5 13.5h5"/>');
+const acctIcon = (key, k) => (key === 'a' || key === 'a2') && k ? `<span class="aic">${ACCT_ICONS[k] || ACCT_STD}</span>` : '';
 // v2.10: label tiles are split into Expenses / Income / Other. Income = a label whose rows are
 // mostly money in (CAT.inc, from the data), plus these known ones. Other = moves, not spending.
 const INC_BASE = ['SALARY', 'EXTRA'], OTHER_L = ['TRANSFER', 'APPRECIATION'];

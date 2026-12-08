@@ -70,7 +70,9 @@ grouped"); the answer is saved in `meta/settings.ruleoverj` and always wins.
   Amex Platinum = card + star, Amex = plain card, Amex Gold = card + crown, Fineco = bank, Trade Republic = line chart,
   Directa = bar chart, Degiro = pie, Satispay = phone, Edenred = voucher, Concur = receipt, Cash = banknote,
   Objects = box, Revolut = globe, Splitwise = two people, PayPal = wallet, Membership = badge, Trenitalia = train.
-  Accounts without an icon show the name only.
+  v2.17 adds: Italo = train, Priamo = piggy bank, TFR = hourglass, Upwork = laptop, Credits = plus, Debts = minus,
+  Unipol = shield, Allianz = shield + tick, TFR Taxes = taxes, Fidelity = coin stack, Aromi = fork and knife,
+  Capgain = arrow up, Real Estate = house. Any other account gets the standard icon, a coin with € (`ACCT_STD`).
 
 ## v2.15 (4 Dec 2026): blue + green on top, red below
 
