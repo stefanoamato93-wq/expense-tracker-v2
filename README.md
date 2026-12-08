@@ -63,6 +63,15 @@ booked straight on the asset account (REALESTATE, TFR, PRIAMO), so no exception 
 A label or account the rules have never seen opens a small dialog once ("pick how it is
 grouped"); the answer is saved in `meta/settings.ruleoverj` and always wins.
 
+## v2.18 (8 Dec 2026): Date field and Split
+
+- **Date** (`#fDate`, under the amount line): today by default, with **Today** / **Yesterday** buttons. Any day can be picked, for a new entry and for an edit; an edit to another month moves the row (`moveRows`). The field gets a blue border when it is not today. `entryDate()`, `setEntryDate()`.
+- **Split** (`#btnSplit`, expenses only; off for transfers, income and edits): the amount is the TOTAL paid on the card. The box asks for:
+  - **Marta (Offers)**: her part, saved as an `OFFERS` / `Offers` row on the same account. `½` = half of what the friends do not cover.
+  - **Friends pay back**: their part, saved as a Transfer from the card to the account they pay you back on (**Satispay** by default; Splitwise, Revolut, Cash), paired like any transfer. `÷2`..`÷5` = that many people in all: me (and Marta, if she has a part) get one share each, the friends the rest.
+  - **My share** = total - Marta - friends, saved on the picked label and detail (no row if 0).
+  The rows on the card always add up to the total, so the card balance in finance-sankey matches the statement. Cents are allowed in the parts. Parts above the total are refused. `SPLIT`, `splitParts()`, `drawSplit()`.
+- Test: `py _verify_split.py` (not committed; reuses the fake store of `_verify_tracker.py`).
 ## v2.16 (8 Dec 2026): bigger keypad, account icons
 
 - Keypad keys are bigger (13 px padding, 25 px digits, 21 px for C and ⌫), now that Submit sits on the amount line.
