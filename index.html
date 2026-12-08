@@ -91,9 +91,13 @@
                     font: inherit; font-size: 16px; font-weight: 600; color: var(--text); cursor: pointer; }
 .amt-chips button.on { border-color: var(--primary); color: var(--primary); }
 .amt-pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
-.amt-pad button { background: var(--input-bg); border: none; border-radius: 10px; padding: 6px 0; font: inherit;
-                  font-size: 19px; font-weight: 500; color: var(--text); cursor: pointer; user-select: none; -webkit-user-select: none; }
-.amt-pad button.g { background: #3a3a3c; font-size: 17px; }
+.amt-pad button { background: var(--input-bg); border: none; border-radius: 12px; padding: 13px 0; font: inherit;
+                  font-size: 25px; font-weight: 500; color: var(--text); cursor: pointer; user-select: none; -webkit-user-select: none; }
+.amt-pad button.g { background: #3a3a3c; font-size: 21px; }
+.amt-pad { gap: 6px; }   /* v2.16: bigger keys now that Submit sits on the amount line */
+/* v2.16: a small white line icon on the known account chips */
+.pk-chip .aic { display: inline-block; width: 15px; height: 15px; margin-right: 5px; vertical-align: -3px; }
+.pk-chip .aic svg { width: 15px; height: 15px; display: block; }
 .amt-pad button:active, .amt-chips button:active { opacity: 0.6; }
 </style>
 <style>
@@ -412,7 +416,7 @@ body {
     <button id="btnRecent">History</button>
     <button id="btnAmex">AMEX</button>
   </div>
-  <h1>Expense Tracker <small class="ver">v2.15</small></h1>
+  <h1>Expense Tracker <small class="ver">v2.16</small></h1>
   <button id="btnNew">+ New</button>
 </div>
 <div class="mode-banner" id="modeBanner" hidden>Test mode: entries go to a sandbox, not your real data.</div>
@@ -670,6 +674,27 @@ const ICONS = {
   TAXES: SVG('<path d="M3 20h18M5 17h14M4 9h16l-8-5z"/><path d="M6.5 9v8M10.5 9v8M13.5 9v8M17.5 9v8"/>'),
   EXTRA: SVG('<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 16v4M17 18h4"/>'),
   APPRECIATION: SVG('<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>') };
+// v2.16: account icons (keys = NORM of the account name), so the usual accounts are easy to spot
+const CARD = '<rect x="2.5" y="5.5" width="19" height="13" rx="2"/>';
+const ACCT_ICONS = {
+  AMEXPLATINUM: SVG(CARD + '<path d="M2.5 9.5h19"/><path d="M16.5 12.5l.9 1.8 2 .3-1.45 1.4.35 2-1.8-.95-1.8.95.35-2-1.45-1.4 2-.3z"/>'),
+  AMEX: SVG(CARD + '<path d="M2.5 9.5h19M6 15h4"/>'),
+  AMEXGOLD: SVG(CARD + '<path d="M2.5 9.5h19"/><path d="M12.5 16.5l.7-3 1.5 1.2 1.5-2.2 1.5 2.2 1.5-1.2.7 3z"/>'),
+  FINECO: SVG('<path d="M3 20h18M5 17h14M4 9h16l-8-5z"/><path d="M7 9v8M12 9v8M17 9v8"/>'),
+  'TRADE REPUBLIC': SVG('<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/>'),
+  DIRECTA: SVG('<path d="M4 20V10M9 20V4M14 20v-8M19 20V7"/>'),
+  DEGIRO: SVG('<circle cx="12" cy="12" r="9"/><path d="M12 3v9l6.4 6.4"/>'),
+  SATISPAY: SVG('<rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M11 18.5h2"/>'),
+  EDENRED: SVG('<path d="M3 6h18v4a2 2 0 0 0 0 4v4H3v-4a2 2 0 0 0 0-4z"/><path d="M14 6v12" stroke-dasharray="2 2"/>'),
+  CONCUR: SVG('<path d="M6 3h12v18l-2-1.5-2 1.5-2-1.5-2 1.5-2-1.5L6 21z"/><path d="M9 8h6M9 12h6M9 16h3"/>'),
+  CASH: SVG('<rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/>'),
+  OBJECTS: ICONS.OBJECTS,
+  REVOLUT: SVG('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.5 3.8 5.5 3.8 9s-1.3 6.5-3.8 9c-2.5-2.5-3.8-5.5-3.8-9S9.5 5.5 12 3z"/>'),
+  SPLITWISE: SVG('<circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><path d="M2.5 20c0-3 2.5-5 5.5-5s5.5 2 5.5 5M13 15.3c.9-.2 1.9-.3 3-.3 3 0 5.5 2 5.5 5"/>'),
+  PAYPAL: SVG('<path d="M4 7.5h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a1 1 0 0 1-1-1z"/><path d="M4 7.5 15 4v3.5M16 14h.01"/>'),
+  MEMBERSHIP: SVG('<circle cx="12" cy="9" r="5.5"/><path d="M8.5 13.5 7 21l5-2.5 5 2.5-1.5-7.5"/>'),
+  TRENITALIA: ICONS.TRANSPORTATION };
+const acctIcon = (key, k) => (key === 'a' || key === 'a2') && ACCT_ICONS[k] ? `<span class="aic">${ACCT_ICONS[k]}</span>` : '';
 // v2.10: label tiles are split into Expenses / Income / Other. Income = a label whose rows are
 // mostly money in (CAT.inc, from the data), plus these known ones. Other = moves, not spending.
 const INC_BASE = ['SALARY', 'EXTRA'], OTHER_L = ['TRANSFER', 'APPRECIATION'];
@@ -761,14 +786,14 @@ function chipsHtml(key, list, cur) {
     const hit = list.filter(i => i.k.includes(q));
     if (!hit.length) return `<span class="pk-none">No account with "${esc(FIND[key])}"</span>` +
       `<button type="button" class="pk-chip add" data-add="${key}">\uFF0B New</button>`;
-    return hit.map(i => `<button type="button" class="pk-chip${i.k === ck ? ' on' : ''}" data-k="${key}" data-v="${esc(i.s)}">${esc(show(i.s) || 'None')}</button>`).join('');
+    return hit.map(i => `<button type="button" class="pk-chip${i.k === ck ? ' on' : ''}" data-k="${key}" data-v="${esc(i.s)}">${acctIcon(key, i.k)}${esc(show(i.s) || 'None')}</button>`).join('');
   }
   let shown = list, more = false;
   if (top && !OPEN[key] && list.length > top) { shown = list.slice(0, top); more = true; }
   if (!shown.some(i => i.k === ck) && (ck || key === 'x' || key === 'x2')) {
     const c = list.find(i => i.k === ck); if (c || ck) shown = shown.concat([c || { k: ck, s: cur }]);
   }
-  let h = shown.map(i => `<button type="button" class="pk-chip${i.k === ck ? ' on' : ''}" data-k="${key}" data-v="${esc(i.s)}">${esc(show(i.s) || 'None')}</button>`).join('');
+  let h = shown.map(i => `<button type="button" class="pk-chip${i.k === ck ? ' on' : ''}" data-k="${key}" data-v="${esc(i.s)}">${acctIcon(key, i.k)}${esc(show(i.s) || 'None')}</button>`).join('');
   h += more ? `<button type="button" class="pk-chip more" data-more="${key}">All ${list.length}\u2026</button>`
             : `<button type="button" class="pk-chip add" data-add="${key}">\uFF0B New</button>`;
   return h;

@@ -63,6 +63,15 @@ booked straight on the asset account (REALESTATE, TFR, PRIAMO), so no exception 
 A label or account the rules have never seen opens a small dialog once ("pick how it is
 grouped"); the answer is saved in `meta/settings.ruleoverj` and always wins.
 
+## v2.16 (8 Dec 2026): bigger keypad, account icons
+
+- Keypad keys are bigger (13 px padding, 25 px digits, 21 px for C and ⌫), now that Submit sits on the amount line.
+- Account chips (Account (-) and Account (+)) show a small white line icon before the name (`ACCT_ICONS`, `acctIcon()`):
+  Amex Platinum = card + star, Amex = plain card, Amex Gold = card + crown, Fineco = bank, Trade Republic = line chart,
+  Directa = bar chart, Degiro = pie, Satispay = phone, Edenred = voucher, Concur = receipt, Cash = banknote,
+  Objects = box, Revolut = globe, Splitwise = two people, PayPal = wallet, Membership = badge, Trenitalia = train.
+  Accounts without an icon show the name only.
+
 ## v2.15 (4 Dec 2026): blue + green on top, red below
 
 Two grids: the first row holds Other (blue: Transfer, Appreciation) and Income (green: Extra, Salary) side by side; Expenses (red) follow below a thin line, then `+ New`.
