@@ -63,6 +63,12 @@ booked straight on the asset account (REALESTATE, TFR, PRIAMO), so no exception 
 A label or account the rules have never seen opens a small dialog once ("pick how it is
 grouped"); the answer is saved in `meta/settings.ruleoverj` and always wins.
 
+## v2.20 (8 Dec 2026): Split, more options
+
+- The first row is now **Offers** (was "Marta"). Both rows (Offers, Friends) have the quick buttons **0 ÷2 ÷3 ÷k +**: `0` empties the row; `÷k` = k people share what the other row does not cover, I keep one share and this row gets the rest; `+` adds one person (÷5, ÷6 ... and applies it; `SPLIT.k`).
+- **Different quotes:** a box can hold amounts added up, e.g. `35+45+12,5` (`parseEur()` sums them).
+- **Friends on several accounts:** the "on" chips (Satispay, PayPal, Splitwise, Revolut, Cash) can be on together. With 2+ accounts an amount box shows per account (even split to start); the last account gets the rest. One Transfer pair is saved per account (`SPLIT.to` list, `SPLIT.amt`, `splitPerAcct()`). Accounts above the friends' part are refused.
+
 ## v2.18-v2.19 (8 Dec 2026): Date field and Split
 
 v2.19: phone fit (small account icons in the Split box, two-line labels, no Today button).

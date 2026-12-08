@@ -116,6 +116,10 @@ button.tl:disabled { opacity: 0.35; }
   padding: 6px 8px; font: inherit; font-size: 16px; text-align: right; }
 .split-row .sq { display: flex; gap: 4px; flex-wrap: wrap; }
 .split-row .sq button.tl { padding: 6px 8px; font-size: 13px; }
+.split-row .sp-rest { width: 68px; text-align: right; font-size: 16px; padding: 6px 8px; }
+.split-row .sp-rest.bad { color: var(--danger); }
+.split-row .sp-note { font-size: 11px; color: var(--secondary); }
+#spToAmt .split-row .sl { width: 96px; }
 .split-row .aic { display: inline-block; width: 14px; height: 14px; margin-right: 4px; vertical-align: -2px; }
 .split-row .aic svg { width: 14px; height: 14px; display: block; }
 .split-sum { font-size: 14px; padding: 2px 2px 0; }
@@ -438,7 +442,7 @@ body {
     <button id="btnRecent">History</button>
     <button id="btnAmex">AMEX</button>
   </div>
-  <h1>Expense Tracker <small class="ver">v2.19</small></h1>
+  <h1>Expense Tracker <small class="ver">v2.20</small></h1>
   <button id="btnNew">+ New</button>
 </div>
 <div class="mode-banner" id="modeBanner" hidden>Test mode: entries go to a sandbox, not your real data.</div>
@@ -498,13 +502,15 @@ body {
       <button type="button" class="tl split-btn" id="btnSplit" aria-expanded="false">Split</button>
     </div>
     <div class="split-box hidden" id="splitBox">
-      <div class="split-row"><span class="sl">Marta<br><small>Offers</small></span>
-        <input type="text" inputmode="decimal" id="spMarta" placeholder="0" autocomplete="off">
-        <span class="sq"><button type="button" class="tl" data-sp="half">½</button></span></div>
+      <!-- v2.20: Offers row (was Marta); ÷2 ÷3 ÷k and + for more; 0 clears; friends on several accounts -->
+      <div class="split-row"><span class="sl">Offers</span>
+        <input type="text" inputmode="text" id="spMarta" placeholder="0" autocomplete="off">
+        <span class="sq" data-row="o"></span></div>
       <div class="split-row"><span class="sl">Friends<br><small>pay back</small></span>
-        <input type="text" inputmode="decimal" id="spFr" placeholder="0" autocomplete="off">
-        <span class="sq"><button type="button" class="tl" data-sp="2">÷2</button><button type="button" class="tl" data-sp="3">÷3</button><button type="button" class="tl" data-sp="4">÷4</button><button type="button" class="tl" data-sp="5">÷5</button></span></div>
+        <input type="text" inputmode="text" id="spFr" placeholder="35+45" autocomplete="off">
+        <span class="sq" data-row="f"></span></div>
       <div class="split-row"><span class="sl">on</span><span class="sq sto" id="spTo"></span></div>
+      <div id="spToAmt"></div>
       <div class="split-sum" id="spSum"></div>
     </div>
     <input type="hidden" id="manualValue" value="">
@@ -1005,10 +1011,12 @@ function amountForPick() {
 // a Transfer from the card to the account they pay you back on (Satispay by default);
 // my share = the rest, on the picked label. The rows always add up to the total.
 // ============================================================
-const SPLIT = { on: false, to: 'SATISPAY' };
-const SPLIT_TO = ['SATISPAY', 'SPLITWISE', 'REVOLUT', 'CASH'];
+// v2.20: "Offers" row (was Marta), 0 ÷2 ÷3 ÷k and + (k = 4, 5, 6 ...), friends on several accounts
+const SPLIT = { on: false, to: ['SATISPAY'], amt: {}, k: { o: 4, f: 4 } };
+const SPLIT_TO = ['SATISPAY', 'PAYPAL', 'SPLITWISE', 'REVOLUT', 'CASH'];
 const r2 = x => Math.round(x * 100) / 100;
-const parseEur = s => { const n = parseFloat(String(s || '').replace(/\s/g, '').replace(',', '.')); return isFinite(n) && n > 0 ? r2(n) : 0; };
+// v2.20: a box can hold different quotes added up, e.g. "35+45+12,5" = 92,5
+const parseEur = s => { const n = String(s || '').replace(/\s/g, '').split('+').reduce((t, x) => { const v = parseFloat(x.replace(',', '.')); return t + (isFinite(v) && v > 0 ? v : 0); }, 0); return n > 0 ? r2(n) : 0; };
 const fmtEur = n => (Math.round(n * 100) % 100 ? n.toFixed(2).replace('.', ',') : String(Math.round(n)));
 function entryDate() { const v = document.getElementById('fDate').value; return /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : isoDate(new Date()); }
 function setEntryDate(iso) { const el = document.getElementById('fDate'); el.value = iso || isoDate(new Date()); drawDate(); }
@@ -1018,10 +1026,40 @@ function drawDate() {
   document.querySelectorAll('.amt-tools [data-dq]').forEach(b => b.classList.toggle('on', v === (b.dataset.dq === '0' ? isoDate(t) : isoDate(y))));
 }
 function splitAllowed() { return !editingRow && !isTransferPick() && isNegative; }
+// friends' money per account: every account but the last has its own amount, the last gets the rest
+function splitPerAcct(fr) {
+  const out = []; let left = fr;
+  SPLIT.to.forEach((a, i) => {
+    const last = i === SPLIT.to.length - 1, v = last ? r2(left) : parseEur(SPLIT.amt[a]);
+    if (!last) left = r2(left - v);
+    out.push({ a, v });
+  });
+  return out;
+}
 function splitParts() {
-  const total = Math.abs(getValueFromForm()), marta = parseEur(document.getElementById('spMarta').value), fr = parseEur(document.getElementById('spFr').value);
-  const mine = r2(total - marta - fr);
-  return { total, marta, fr, mine, ok: mine >= 0 && (marta > 0 || fr > 0) };
+  const total = Math.abs(getValueFromForm()), offers = parseEur(document.getElementById('spMarta').value), fr = parseEur(document.getElementById('spFr').value);
+  const mine = r2(total - offers - fr), per = fr ? splitPerAcct(fr) : [];
+  const perOk = per.every(x => x.v >= 0);
+  return { total, offers, fr, mine, per, perOk, ok: mine >= 0 && perOk && (offers > 0 || fr > 0) };
+}
+function evenPerAcct() {   // spread the friends' part evenly over the picked accounts
+  const fr = parseEur(document.getElementById('spFr').value), n = SPLIT.to.length; SPLIT.amt = {};
+  SPLIT.to.slice(0, -1).forEach(a => { SPLIT.amt[a] = fr ? fmtEur(r2(fr / n)) : ''; });
+}
+function drawQuick() {
+  document.querySelectorAll('#splitBox .sq[data-row]').forEach(s => {
+    const k = SPLIT.k[s.dataset.row];
+    setHtml(s, `<button type="button" class="tl" data-sp="0" aria-label="Back to 0">0</button>` +
+      [2, 3, k].map(n => `<button type="button" class="tl" data-sp="${n}">÷${n}</button>`).join('') +
+      `<button type="button" class="tl" data-sp="more" aria-label="One more person">+</button>`);
+  });
+}
+function drawPerAcct() {   // amount boxes, only when friends pay back on 2+ accounts (redrawn only when the accounts change)
+  const box = document.getElementById('spToAmt');
+  if (SPLIT.to.length < 2) { setHtml(box, ''); return; }
+  setHtml(box, SPLIT.to.map((a, i) => `<div class="split-row"><span class="sl">${acctIcon('a2', a)}${tcase(a)}</span>` +
+    (i < SPLIT.to.length - 1 ? `<input type="text" inputmode="decimal" data-spamt="${a}" value="${esc(SPLIT.amt[a] || '')}" placeholder="0" autocomplete="off">`
+      : `<span class="sp-rest" data-sprest="${a}"></span><small class="sp-note">the rest</small>`) + `</div>`).join(''));
 }
 function drawSplit() {
   const btn = document.getElementById('btnSplit'), box = document.getElementById('splitBox');
@@ -1032,15 +1070,23 @@ function drawSplit() {
   btn.classList.toggle('on', SPLIT.on); btn.setAttribute('aria-expanded', SPLIT.on ? 'true' : 'false');
   box.classList.toggle('hidden', !SPLIT.on);
   if (!SPLIT.on) return;
-  document.getElementById('spTo').innerHTML = SPLIT_TO.map(a =>
-    `<button type="button" class="tl${a === SPLIT.to ? ' on' : ''}" data-spto="${a}">${acctIcon('a2', a)}${tcase(a)}</button>`).join('');
+  drawQuick();
+  setHtml(document.getElementById('spTo'), SPLIT_TO.map(a =>
+    `<button type="button" class="tl${SPLIT.to.indexOf(a) >= 0 ? ' on' : ''}" data-spto="${a}">${acctIcon('a2', a)}${tcase(a)}</button>`).join(''));
   const p = splitParts();
+  const rest = box.querySelector('[data-sprest]');
+  if (rest) { const x = p.per[p.per.length - 1]; rest.textContent = (x ? fmtEur(Math.max(0, x.v)) : '0') + ' €'; rest.classList.toggle('bad', !!x && x.v < 0); }
+  const where = p.per.filter(x => x.v > 0).map(x => tcase(x.a) + (p.per.length > 1 ? ' ' + fmtEur(x.v) : '')).join(' + ');
   document.getElementById('spSum').innerHTML = !p.total ? 'Type the total paid, then the parts.'
     : p.mine < 0 ? `<span class="bad">The parts are more than the total (${fmtEur(p.total)} €)</span>`
-    : `My share <b>${fmtEur(p.mine)} €</b>` + (p.marta ? ` · Marta <b>${fmtEur(p.marta)} €</b>` : '') +
-      (p.fr ? ` · Friends <b>${fmtEur(p.fr)} €</b> → ${tcase(SPLIT.to)}` : '') + ` = ${fmtEur(p.total)} €`;
+    : !p.perOk ? `<span class="bad">The accounts are more than the friends' part (${fmtEur(p.fr)} €)</span>`
+    : `My share <b>${fmtEur(p.mine)} €</b>` + (p.offers ? ` · Offers <b>${fmtEur(p.offers)} €</b>` : '') +
+      (p.fr ? ` · Friends <b>${fmtEur(p.fr)} €</b> → ${where}` : '') + ` = ${fmtEur(p.total)} €`;
 }
-function resetSplit() { SPLIT.on = false; SPLIT.to = 'SATISPAY'; document.getElementById('spMarta').value = ''; document.getElementById('spFr').value = ''; drawSplit(); }
+function resetSplit() {
+  SPLIT.on = false; SPLIT.to = ['SATISPAY']; SPLIT.amt = {}; SPLIT.k = { o: 4, f: 4 };
+  document.getElementById('spMarta').value = ''; document.getElementById('spFr').value = ''; drawPerAcct(); drawSplit();
+}
 function initDateSplit() {
   setEntryDate('');
   document.getElementById('fDate').addEventListener('change', drawDate);
@@ -1050,19 +1096,33 @@ function initDateSplit() {
     if (e.target.closest('#btnSplit')) { if (!splitAllowed()) return; SPLIT.on = !SPLIT.on; haptic(8); drawSplit(); }
   });
   const box = document.getElementById('splitBox');
-  box.addEventListener('input', drawSplit);
+  box.addEventListener('input', e => {
+    const a = e.target.dataset && e.target.dataset.spamt;
+    if (a) SPLIT.amt[a] = e.target.value;
+    else if (e.target.id === 'spFr') { evenPerAcct(); drawPerAcct(); }
+    drawSplit();
+  });
   box.addEventListener('click', e => {
-    const to = e.target.closest('[data-spto]'); if (to) { SPLIT.to = to.dataset.spto; drawSplit(); return; }
-    const b = e.target.closest('[data-sp]'); if (!b) return;
-    const total = Math.abs(getValueFromForm()); if (!total) { showToast('Type the total first'); return; }
-    const mEl = document.getElementById('spMarta'), fEl = document.getElementById('spFr');
-    if (b.dataset.sp === 'half') {   // Marta pays the same as me, of what the friends do not cover
-      mEl.value = fmtEur(r2((total - parseEur(fEl.value)) / 2));
-    } else {                         // k people in all: me (and Marta, if she has a part) get one share each
-      const k = Number(b.dataset.sp), per = r2(total / k);
-      if (parseEur(mEl.value) > 0) mEl.value = fmtEur(per);
-      fEl.value = fmtEur(Math.max(0, r2(total - per - parseEur(mEl.value))));
+    const to = e.target.closest('[data-spto]');
+    if (to) {   // several accounts can be on; at least one stays on
+      const a = to.dataset.spto, i = SPLIT.to.indexOf(a);
+      if (i >= 0) { if (SPLIT.to.length > 1) SPLIT.to.splice(i, 1); } else SPLIT.to.push(a);
+      SPLIT.to.sort((x, y) => SPLIT_TO.indexOf(x) - SPLIT_TO.indexOf(y));
+      evenPerAcct(); drawPerAcct(); haptic(8); drawSplit(); return;
     }
+    const b = e.target.closest('[data-sp]'); if (!b) return;
+    const row = b.closest('[data-row]').dataset.row, el = document.getElementById(row === 'o' ? 'spMarta' : 'spFr');
+    const other = parseEur(document.getElementById(row === 'o' ? 'spFr' : 'spMarta').value);
+    let k = b.dataset.sp;
+    if (k === '0') el.value = '';
+    else {
+      const total = Math.abs(getValueFromForm()); if (!total) { showToast('Type the total first'); return; }
+      if (k === 'more') { SPLIT.k[row] += 1; k = SPLIT.k[row]; }
+      k = Number(k);
+      // k people share what the other row does not cover: I keep one share, this row gets the rest
+      el.value = fmtEur(Math.max(0, r2((total - other) * (k - 1) / k)));
+    }
+    if (row === 'f') { evenPerAcct(); drawPerAcct(); }
     haptic(8); drawSplit();
   });
   drawSplit();
@@ -1468,7 +1528,7 @@ function handleSubmit() {
     ? { d: entryDate(), t: ed._tx.t || '', o: ed._tx.o || 0 }
     : { d: entryDate(), t: formatTimestamp(now), o: now.getTime() };
   const sp = SPLIT.on && splitAllowed() ? splitParts() : null;
-  if (sp && !sp.ok) { showToast(sp.mine < 0 ? 'The parts are more than the total' : 'Split: type Marta\'s or the friends\' part'); return; }
+  if (sp && !sp.ok) { showToast(sp.mine < 0 ? 'The parts are more than the total' : !sp.perOk ? 'The accounts are more than the friends\' part' : 'Split: type the Offers or the friends\' part'); return; }
   if (sp) value = -sp.mine;
   if (ed && ed._tx.live) base.live = true;
   const id1 = ed ? ed._id : newId();
@@ -1479,14 +1539,14 @@ function handleSubmit() {
     rows[id2] = Object.assign({}, base, { o: base.o + 1, a: accountPlus, v: -value, l: label, dt: details, acdf: assetclass || '', pair: id1 });
     rows[id1].pair = id2; rows[id1].pm = 1;
   }
-  if (sp) {   // v2.18 Split: Marta -> Offers row; friends -> Transfer card -> SPLIT.to; same date
+  if (sp) {   // Split: Offers row; friends -> one Transfer pair per pay-back account (v2.20); same date
     if (!sp.mine) delete rows[id1];
-    if (sp.marta) rows[newId()] = Object.assign({}, base, { o: base.o + 2, a: accountMinus, v: -sp.marta, l: 'OFFERS', dt: 'Offers', acdf: assetclass || '' });
-    if (sp.fr) {
-      const f1 = newId(), f2 = newId();
-      rows[f1] = Object.assign({}, base, { o: base.o + 3, a: accountMinus, v: -sp.fr, l: 'TRANSFER', dt: 'T', acdf: assetclass || '', pair: f2, pm: 1 });
-      rows[f2] = Object.assign({}, base, { o: base.o + 4, a: SPLIT.to, v: sp.fr, l: 'TRANSFER', dt: 'T', acdf: '', pair: f1 });
-    }
+    if (sp.offers) rows[newId()] = Object.assign({}, base, { o: base.o + 2, a: accountMinus, v: -sp.offers, l: 'OFFERS', dt: 'Offers', acdf: assetclass || '' });
+    sp.per.filter(x => x.v > 0).forEach((x, i) => {
+      const f1 = newId(), f2 = newId(), o = base.o + 3 + 2 * i;
+      rows[f1] = Object.assign({}, base, { o, a: accountMinus, v: -x.v, l: 'TRANSFER', dt: 'T', acdf: assetclass || '', pair: f2, pm: 1 });
+      rows[f2] = Object.assign({}, base, { o: o + 1, a: x.a, v: x.v, l: 'TRANSFER', dt: 'T', acdf: '', pair: f1 });
+    });
   }
   const out = {};
   for (const id in rows) {
