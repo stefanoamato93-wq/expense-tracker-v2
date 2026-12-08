@@ -694,6 +694,8 @@ const ACCT_ICONS = {
   PAYPAL: SVG('<path d="M4 7.5h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a1 1 0 0 1-1-1z"/><path d="M4 7.5 15 4v3.5M16 14h.01"/>'),
   MEMBERSHIP: SVG('<circle cx="12" cy="9" r="5.5"/><path d="M8.5 13.5 7 21l5-2.5 5 2.5-1.5-7.5"/>'),
   TRENITALIA: ICONS.TRANSPORTATION };
+ACCT_ICONS.TRADEREPUBLIC = ACCT_ICONS['TRADE REPUBLIC'];   // old name, still in older rows
+ACCT_ICONS['FINECO CREDIT'] = ACCT_ICONS.AMEX;
 const acctIcon = (key, k) => (key === 'a' || key === 'a2') && ACCT_ICONS[k] ? `<span class="aic">${ACCT_ICONS[k]}</span>` : '';
 // v2.10: label tiles are split into Expenses / Income / Other. Income = a label whose rows are
 // mostly money in (CAT.inc, from the data), plus these known ones. Other = moves, not spending.
