@@ -63,6 +63,13 @@ booked straight on the asset account (REALESTATE, TFR, PRIAMO), so no exception 
 A label or account the rules have never seen opens a small dialog once ("pick how it is
 grouped"); the answer is saved in `meta/settings.ruleoverj` and always wins.
 
+## v2.25 (10 Dec 2026): change the order of the details by hand
+
+- For the rare case the order by use is wrong: pick a label, tap **Order** (right of DETAILS). A sheet lists that label's details with up / down arrows. Each move is saved at once; **Done** (or tapping outside) closes it, **Reset** goes back to the order by use.
+- The first detail in the list is still the one picked when you tap the label.
+- Saved per label in `EXTRA.dord` (`{LABEL: [DETAIL keys]}`) inside `meta/settings.extraj` (offline copy `et2-extra`), so phone and laptop share it. Details used later that are not in your order go after it, by use. `detList(label)` gives the ordered list (chips, default pick, Order sheet).
+- The Order link hides when a label has fewer than 2 details.
+
 ## v2.24 (8 Dec 2026): + Other as wide as the other chips
 
 - A `<select>` is as wide as its longest account name, so **+ Other** is now a chip-sized label (`.sp-addw`) with the real menu laid over it, invisible (`#spAddSel`, opacity 0). Tapping it still opens the phone's account list.

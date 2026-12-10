@@ -169,6 +169,16 @@ body {
   font-size: 12px; font-weight: 500; color: var(--secondary);
   text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px;
 }
+/* v2.25: change the order of the details of one label (rare), from the Order link */
+.field-label .lnk { float: right; background: none; border: none; color: var(--primary); font: inherit;
+  font-size: 12px; text-transform: none; letter-spacing: 0; padding: 0 2px; cursor: pointer; }
+.ord-row { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 0.5px solid var(--border); }
+.ord-row .nm { flex: 1; font-size: 15px; }
+.ord-row .no { width: 18px; color: var(--secondary); font-size: 12px; text-align: right; }
+.ord-row button { width: 40px; height: 34px; border-radius: 10px; border: none; background: var(--input-bg);
+  color: var(--text); cursor: pointer; display: flex; align-items: center; justify-content: center; }
+.ord-row button:disabled { opacity: 0.25; }
+.ord-row button svg { width: 18px; height: 18px; }
 </style>
 <style>
 /* Text Roll Picker */
@@ -448,7 +458,7 @@ body {
     <button id="btnRecent">History</button>
     <button id="btnAmex">AMEX</button>
   </div>
-  <h1>Expense Tracker <small class="ver">v2.24</small></h1>
+  <h1>Expense Tracker <small class="ver">v2.25</small></h1>
   <button id="btnNew">+ New</button>
 </div>
 <div class="mode-banner" id="modeBanner" hidden>Test mode: entries go to a sandbox, not your real data.</div>
@@ -472,7 +482,7 @@ body {
 
   <!-- Details of the picked label -->
   <div class="card hidden" id="cardDetails">
-    <div class="field-label">Details</div>
+    <div class="field-label">Details <button type="button" class="lnk" id="btnDetOrder">Order</button></div>
     <div class="pk-row" id="pkD"></div>
   </div>
 
@@ -600,6 +610,18 @@ body {
   </div>
 </div>
 
+<!-- v2.25: DETAIL ORDER (one label, moved by hand) -->
+<div class="modal-overlay hidden" id="ordModal">
+  <div class="modal">
+    <div class="modal-header">
+      <button id="ordReset" class="reset-link">Reset</button>
+      <span id="ordTitle">Order</span>
+      <button id="ordDone">Done</button>
+    </div>
+    <div class="modal-list" id="ordList"></div>
+  </div>
+</div>
+
 <div class="toast" id="toast"></div>
 <script>
 // ============================================================
@@ -658,10 +680,12 @@ const DEFAULT_LISTS = {
 const EXTRA_KEY = 'et2-extra';
 function cleanExtra(x) {
   const ok = a => Array.isArray(a) ? a.filter(v => typeof v === 'string' && v.trim()) : [];
-  const o = { acct: [], label: [], det: {}, acdf: [] };
+  const o = { acct: [], label: [], det: {}, acdf: [], dord: {} };
   if (x && typeof x === 'object') {
     o.acct = ok(x.acct); o.label = ok(x.label); o.acdf = ok(x.acdf);
     if (x.det && typeof x.det === 'object') for (const l in x.det) o.det[l] = ok(x.det[l]);
+    // v2.25: detail order set by hand, per label {LABEL: [DETAIL keys]}
+    if (x.dord && typeof x.dord === 'object') for (const l in x.dord) { const a = ok(x.dord[l]); if (a.length) o.dord[l] = a; }
   }
   return o;
 }
@@ -798,6 +822,15 @@ function withExtra(list, extra) {
   (extra || []).forEach(v => { const k = NORM(v); if (k && !have.has(k)) { have.add(k); add.push({ k, s: v }); } });
   return add.length ? list.concat(add) : list;
 }
+// v2.25: the details of a label, by use, unless you set an order by hand (Order link).
+// Hand-ordered ones come first in your order; details used later go after them, by use.
+function detList(label) {
+  const lk = NORM(label), list = withExtra(CAT.det[lk] || [], EXTRA.det[lk]), ord = EXTRA.dord[lk];
+  if (!ord || !ord.length) return list;
+  const pos = new Map(ord.map((k, i) => [k, i]));
+  return list.map((it, i) => [it, pos.has(it.k) ? pos.get(it.k) : ord.length + i])
+    .sort((a, b) => a[1] - b[1]).map(p => p[0]);
+}
 function setHtml(el, h) { if (el.__h !== h) { el.__h = h; el.innerHTML = h; } }
 
 /* base {KEY: [count, spelling, ...]} + recent {KEY: {n, s}} + extra [names] -> [{k, s}] by use */
@@ -895,7 +928,8 @@ function renderPickers() {
   setHtml($('pkA'), chipsHtml('a', acct, PICK.a));
   setHtml($('pkL'), tilesHtml(labels, PICK.l));
   $('cardDetails').classList.toggle('hidden', !PICK.l);
-  setHtml($('pkD'), PICK.l ? chipsHtml('d', withExtra(CAT.det[NORM(PICK.l)] || [], EXTRA.det[NORM(PICK.l)]), PICK.d) : '');
+  setHtml($('pkD'), PICK.l ? chipsHtml('d', detList(PICK.l), PICK.d) : '');
+  $('btnDetOrder').classList.toggle('hidden', detList(PICK.l).length < 2);
   const tr = isTransferPick();
   $('cardAccountPlus').classList.toggle('hidden', !tr);
   // v2.8: the asset is asked for a transfer, and for any entry on an account with several assets
@@ -917,7 +951,7 @@ function pick(key, v) {
   if (key === 'l') {
     if (NORM(v) !== NORM(PICK.l)) {
       PICK.l = v; OPEN.d = false;
-      const ds = withExtra(CAT.det[NORM(v)] || [], EXTRA.det[NORM(v)]);
+      const ds = detList(v);
       PICK.d = ds.length ? ds[0].s : '';
     }
   } else PICK[key] = v;
@@ -967,6 +1001,36 @@ document.getElementById('viewForm').addEventListener('keydown', e => {
   const first = document.querySelector(`#${f.dataset.find === 'a' ? 'pkA' : 'pkA2'} [data-k]`);
   if (first) pick(first.dataset.k, first.dataset.v);
 });
+
+// v2.25: Order sheet for the details of the picked label. Each move is saved at once
+// (EXTRA.dord, synced like '+ New' names). Reset goes back to the order by use.
+const UP_IC = SVG('<path d="M6 15l6-6 6 6"/>'), DN_IC = SVG('<path d="M6 9l6 6 6-6"/>');
+function drawOrder() {
+  const list = detList(PICK.l), n = list.length;
+  document.getElementById('ordTitle').textContent = 'Order: ' + niceName(PICK.l);
+  document.getElementById('ordReset').style.visibility = EXTRA.dord[NORM(PICK.l)] ? '' : 'hidden';
+  document.getElementById('ordList').innerHTML = list.map((it, i) =>
+    `<div class="ord-row"><span class="no">${i + 1}</span><span class="nm">${esc(it.s)}</span>` +
+    `<button type="button" data-mv="-1" data-i="${i}" aria-label="Up"${i ? '' : ' disabled'}>${UP_IC}</button>` +
+    `<button type="button" data-mv="1" data-i="${i}" aria-label="Down"${i < n - 1 ? '' : ' disabled'}>${DN_IC}</button></div>`).join('');
+}
+function closeOrder() { document.getElementById('ordModal').classList.add('hidden'); OPEN.d = false; renderPickers(); }
+document.getElementById('btnDetOrder').addEventListener('click', () => {
+  if (!PICK.l) return;
+  drawOrder(); document.getElementById('ordModal').classList.remove('hidden');
+});
+document.getElementById('ordList').addEventListener('click', e => {
+  const b = e.target.closest('[data-mv]'); if (!b || b.disabled) return;
+  const keys = detList(PICK.l).map(it => it.k), i = +b.dataset.i, j = i + (+b.dataset.mv);
+  if (j < 0 || j >= keys.length) return;
+  [keys[i], keys[j]] = [keys[j], keys[i]];
+  EXTRA.dord[NORM(PICK.l)] = keys; saveExtra(); haptic(10); drawOrder();
+});
+document.getElementById('ordReset').addEventListener('click', () => {
+  delete EXTRA.dord[NORM(PICK.l)]; saveExtra(); drawOrder();
+});
+document.getElementById('ordDone').addEventListener('click', closeOrder);
+document.getElementById('ordModal').addEventListener('click', e => { if (e.target.id === 'ordModal') closeOrder(); });
 
 // ============================================================
 // AMOUNT KEYPAD. Whole euros only (you round yourself). Expense (−) by default; when you
