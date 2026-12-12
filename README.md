@@ -63,6 +63,12 @@ booked straight on the asset account (REALESTATE, TFR, PRIAMO), so no exception 
 A label or account the rules have never seen opens a small dialog once ("pick how it is
 grouped"); the answer is saved in `meta/settings.ruleoverj` and always wins.
 
+## v2.26 (12 Dec 2026): labels easier to tell apart and to remember
+
+- **Fixed places.** Labels no longer move with recent use: Other and Income keep their all-time order, and the expenses follow a fixed order by family (`LFAM`). Details chips are also in a fixed order (all-time use, `stableSort`); the detail picked when you tap a label is still the most used recently (`detList(label, true)`). A hand order (Order sheet) still wins.
+- **One ring colour per expense family** (icons stay white line icons): orange = Groceries, Food, Restaurants; light blue = Transportation, Car, Holidays; pink = Amusements, Presents, Offers; purple = Housing, Bills, Taxes; yellow = Wellbeing, Healthcare, Clothes, Objects; indigo = Work. Any other expense keeps the red ring. Other stays blue, Income green.
+- **Details card** shows the picked label next to DETAILS (`#detFor`, its icon and name in the family colour), and the picked detail chip uses the same colour.
+
 ## v2.25 (10 Dec 2026): change the order of the details by hand
 
 - For the rare case the order by use is wrong: pick a label, tap **Order** (right of DETAILS). A sheet lists that label's details with up / down arrows. Each move is saved at once; **Done** (or tapping outside) closes it, **Reset** goes back to the order by use.
