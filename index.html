@@ -75,6 +75,9 @@
 #pkD .pk-chip.on { background: var(--lcbg, var(--primary)); border-color: var(--lc, var(--primary)); color: #fff; }
 .pk-find { width: 100%; box-sizing: border-box; margin: 0 0 7px; padding: 7px 10px; border-radius: 10px;
            border: 1px solid var(--border); background: var(--input-bg); color: var(--text); font: inherit; font-size: 16px; }
+/* v2.27: line magnifier (same style as the other icons) instead of the emoji */
+.pk-find { padding-left: 32px; background-repeat: no-repeat; background-position: 10px center; background-size: 16px 16px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238e8e93' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-4-4'/%3E%3C/svg%3E"); }
 .pk-none { font-size: 13px; color: var(--secondary); padding: 6px 2px; }
 /* amount keypad */
 .amt-line { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 0 0 4px; }
@@ -462,7 +465,7 @@ body {
     <button id="btnRecent">History</button>
     <button id="btnAmex">AMEX</button>
   </div>
-  <h1>Expense Tracker <small class="ver">v2.26</small></h1>
+  <h1>Expense Tracker <small class="ver">v2.27</small></h1>
   <button id="btnNew">+ New</button>
 </div>
 <div class="mode-banner" id="modeBanner" hidden>Test mode: entries go to a sandbox, not your real data.</div>
@@ -474,7 +477,7 @@ body {
   <!-- Account (-) -->
   <div class="card">
     <div class="field-label">Account (−)</div>
-    <input type="search" class="pk-find" data-find="a" placeholder="&#x1F50D; Type to find an account" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false">
+    <input type="search" class="pk-find" data-find="a" placeholder="Type to find an account" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false">
     <div class="pk-row" id="pkA"></div>
   </div>
 
@@ -493,7 +496,7 @@ body {
   <!-- Account (+) and asset: only for Transfer -->
   <div class="card hidden" id="cardAccountPlus">
     <div class="field-label">Account (+)</div>
-    <input type="search" class="pk-find" data-find="a2" placeholder="&#x1F50D; Type to find an account" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false">
+    <input type="search" class="pk-find" data-find="a2" placeholder="Type to find an account" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false">
     <div class="pk-row" id="pkA2"></div>
   </div>
   <div class="card hidden" id="cardAssetclass">
@@ -885,6 +888,14 @@ function labelKind(k) {
 function isTransferPick() { return NORM(PICK.l) === 'TRANSFER'; }
 // v2.8: an account that holds several assets in the data (DIRECTA, TRADE REPUBLIC, DEGIRO, OBJECTS)
 function isMultiAcct(a) { const k = NORM(renA(a)); return !!k && (RULES.multi || []).indexOf(k) >= 0; }
+// v2.27: the asset matters on this account (same test as deriveRow): several assets, an
+// investment account (Variable), or more than one asset already seen on it
+function needsAsset(a) {
+  const k = NORM(renA(a)); if (!k) return false;
+  if (isMultiAcct(a)) return true;
+  const ra = (RULES.acct || {})[k]; if (ra && NORM(ra.var) === 'VARIABLE') return true;
+  return Object.keys(RULES.aa || {}).filter(x => x.split('|')[0] === k).length > 1;
+}
 function niceName(s) { return /[a-z]/.test(s) ? s : s.charAt(0) + s.slice(1).toLowerCase(); }
 // typed text in the account search boxes: filters ALL accounts (most used still first)
 const FIND = { a: '', a2: '' };
@@ -956,7 +967,11 @@ function renderPickers() {
   $('cardAccountPlus').classList.toggle('hidden', !tr);
   // v2.8: the asset is asked for a transfer, and for any entry on an account with several assets
   const multiA = isMultiAcct(PICK.a), many = tr && multiA;
-  $('cardAssetclass').classList.toggle('hidden', !tr && !multiA);
+  // v2.27: a transfer asks for the asset only when one side is an investment account
+  // (several assets, Variable, or more than one asset seen on it); cash <-> cash does not
+  const askX = tr ? (needsAsset(PICK.a) || needsAsset(PICK.a2)) : multiA;
+  if (tr && !askX) PICK.x = '';
+  $('cardAssetclass').classList.toggle('hidden', !askX);
   $('cardAssetMinus').classList.toggle('hidden', !many);
   if (!tr && multiA) setHtml($('pkX'), chipsHtml('x', [{ k: '', s: '' }].concat(withExtra(CAT.acdf, EXTRA.acdf)), PICK.x));
   if (tr) {
