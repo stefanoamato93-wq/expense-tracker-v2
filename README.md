@@ -202,6 +202,8 @@ Header button **AMEX**: is the AMEX Platinum worth its cost? Code in `amex.js`, 
   bar heights rescale to what is shown). **Edit**: the pencil on a manual entry loads it into the form, the button becomes
   "Save changes" (same id and order, `putAmex`), "Cancel edit" leaves edit mode; auto (membership points) rows are not editable.
   **Entries** list is hidden until "Show entries (N)" is tapped.
+- v2.29: the number on the benefit bar = total of the visible parts (white for both, green Baseline only,
+  orange Lifestyle only); the cost bar shows its number in red.
 - First open seeds Stefano's 84-row starting list (ids `seed001…`, €1,805) and sets `seeded: true`.
 
 ## Buttons

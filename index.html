@@ -452,7 +452,7 @@ body {
 .axc-k::before { content: ''; display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 4px; background: var(--c); }
 .axc-k.off { opacity: 0.35; text-decoration: line-through; }
 .axc-key { align-items: center; }
-.axc-col b.g { color: var(--success); }
+.axc-col b.g { color: var(--success); } .axc-col b.w { color: #fff; } .axc-col b.r { color: var(--danger); }
 .ax-ed { background: none; border: none; color: var(--secondary); cursor: pointer; padding: 4px; vertical-align: middle; }
 .ax-row.editing { background: rgba(10,132,255,0.12); border-radius: 8px; }
 .ax-show, .ax-cancel { width: 100%; margin-top: 8px; background: transparent; border: 1px solid var(--border); color: var(--primary); }
@@ -475,7 +475,7 @@ body {
     <button id="btnRecent">History</button>
     <button id="btnAmex">AMEX</button>
   </div>
-  <h1>Expense Tracker <small class="ver">v2.28</small></h1>
+  <h1>Expense Tracker <small class="ver">v2.29</small></h1>
   <button id="btnNew">+ New</button>
 </div>
 <div class="mode-banner" id="modeBanner" hidden>Test mode: entries go to a sandbox, not your real data.</div>
@@ -1951,7 +1951,7 @@ window.ET2 = ET2;
 window.addEventListener('online', () => { updateSyncStatus(); refreshHistoryView(); });
 window.addEventListener('offline', () => { updateSyncStatus(); refreshHistoryView(); });
 </script>
-<script src="amex.js?v=2.28"></script>
+<script src="amex.js?v=2.29"></script>
 <!-- v2 data layer: every Firebase call lives in store.js (skipped in fake/test mode) -->
 <script type="module">
 if (!window.ET2_FAKE) {

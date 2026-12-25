@@ -233,12 +233,12 @@
     const h = n => (n / top * 100).toFixed(1) + '%';
     const totLf = data.reduce((s, x) => s + x.lf, 0), totB = data.reduce((s, x) => s + x.bl + x.lf, 0);
     // label on top of the benefit bar: Lifestyle when shown alone or with Baseline, else Baseline
-    const lab = x => SHOW.lf ? x.lf : (SHOW.bl ? x.bl : 0);
+    const lab = x => bv(x);                    // total of the visible benefit parts
     const key = (g, c, t) => `<button type="button" class="axc-k${SHOW[g] ? '' : ' off'}" data-g="cx" data-v="${g}" style="--c:${c}">${t}</button>`;
     $('amexChart').innerHTML = `<div class="axc">${data.map(x =>
       `<div class="axc-m${x.ym === F.m ? ' on' : ''}"><div class="axc-bars">` +
-      (SHOW.bl || SHOW.lf ? `<div class="axc-col" style="height:${h(bv(x))}">${lab(x) ? `<b${SHOW.lf ? '' : ' class="g"'}>${Math.round(lab(x))}</b>` : ''}${SHOW.bl ? `<i class="bl" style="flex:${x.bl}"></i>` : ''}${SHOW.lf ? `<i class="lf" style="flex:${x.lf}"></i>` : ''}</div>` : '') +
-      (SHOW.co ? `<div class="axc-col" style="height:${h(x.co)}"><i class="co" style="flex:1"></i></div>` : '') +
+      (SHOW.bl || SHOW.lf ? `<div class="axc-col" style="height:${h(bv(x))}">${lab(x) ? `<b class="${SHOW.bl && !SHOW.lf ? 'g' : SHOW.lf && !SHOW.bl ? '' : 'w'}">${Math.round(lab(x))}</b>` : ''}${SHOW.bl ? `<i class="bl" style="flex:${x.bl}"></i>` : ''}${SHOW.lf ? `<i class="lf" style="flex:${x.lf}"></i>` : ''}</div>` : '') +
+      (SHOW.co ? `<div class="axc-col" style="height:${h(x.co)}">${x.co ? `<b class="r">${Math.round(x.co)}</b>` : ''}<i class="co" style="flex:1"></i></div>` : '') +
       `</div><div class="axc-n">${ymName(x.ym).split(' ')[0]}</div></div>`).join('')}</div>` +
       `<div class="axc-key">${key('bl', 'var(--success)', 'Baseline')}${key('lf', '#ff9f0a', 'Lifestyle')}${key('co', 'var(--danger)', 'Cost')}` +
       `<span>Lifestyle ${eur(totLf)} = ${totB ? Math.round(totLf / totB * 100) : 0}% of benefits</span></div>`;
