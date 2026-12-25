@@ -204,6 +204,10 @@ Header button **AMEX**: is the AMEX Platinum worth its cost? Code in `amex.js`, 
   **Entries** list is hidden until "Show entries (N)" is tapped.
 - v2.29: the number on the benefit bar = total of the visible parts (white for both, green Baseline only,
   orange Lifestyle only); the cost bar shows its number in red.
+- v2.30: **Item filter** (`F.d` = description, e.g. Membership points): chip row "Item" (biggest total first) and
+  tappable "By benefit" rows (tap again to clear). It filters recap, chart, by month and entries; costs never change.
+  "Clear filters" resets all four. New order: recap (+ Add benefit jumps to the form), filters, chart, by month,
+  by benefit, entries, add form last.
 - First open seeds Stefano's 84-row starting list (ids `seed001…`, €1,805) and sets `seeded: true`.
 
 ## Buttons

@@ -117,7 +117,7 @@
   }
 
   let BEN = {}, MON = [], started = false, seeding = false, fixing = false;
-  const F = { c: '', k: '', m: '' };          // '' = all; m = 'YYYY-MM'
+  const F = { c: '', k: '', m: '', d: '' };   // '' = all; m = 'YYYY-MM'; d = one benefit item (description)
   const FORM = { c: 'Value Equivalent', k: 'Baseline' };
   const SHOW = { bl: true, lf: true, co: true };   // chart parts on/off (tap the legend)
   let EDIT = null, showList = false;              // EDIT = id of the entry being edited
@@ -172,7 +172,9 @@
     return out;
   }
   const passM = r => !F.m || r.ym === F.m;    // month filter: benefits AND costs
-  const pass = r => (!F.c || r.c === F.c) && (!F.k || r.k === F.k) && passM(r);
+  const passD = r => !F.d || r.ds === F.d;    // item filter (e.g. Membership points)
+  const passNoD = r => (!F.c || r.c === F.c) && (!F.k || r.k === F.k) && passM(r);
+  const pass = r => passNoD(r) && passD(r);
   function catList() {
     const s = new Set(CATS0.concat(FORM.c));
     Object.values(BEN).forEach(r => r.c && s.add(r.c));
@@ -189,6 +191,11 @@
     const ben = allBenefits(), allC = allCosts();
     const monthList = [...new Set([...ben.map(r => r.ym), ...allC.map(r => r.ym)])].sort().reverse();
     if (F.m && !monthList.includes(F.m)) F.m = '';
+    // items, biggest total first (all time), for the Item filter chips
+    const itTot = new Map();
+    ben.forEach(r => itTot.set(r.ds, (itTot.get(r.ds) || 0) + r.v));
+    const itemList = [...itTot.entries()].sort((a, b) => b[1] - a[1]).map(x => x[0]);
+    if (F.d && !itemList.includes(F.d)) F.d = '';
     const costs = allC.filter(passM);
     const shown = ben.filter(pass);
     const B = shown.reduce((s, r) => s + r.v, 0), C = costs.reduce((s, r) => s + r.v, 0), N = B - C;
@@ -198,8 +205,11 @@
     $('amexN').className = 'ax-big ' + (N >= 0 ? 'pos' : 'neg');
     $('amexStatus').textContent = (N >= 0 ? 'The card pays for itself' : 'The card costs more than it gives') +
       (F.m ? ` · ${ymName(F.m)}` : ` · since ${ymName(START)}`) +
-      (F.c || F.k ? ' · filtered: ' + [F.c, F.k].filter(Boolean).join(', ') : '');
+      (F.d || F.c || F.k ? ' · filtered: ' + [F.d, F.c, F.k].filter(Boolean).join(', ') : '');
+    $('amexFd').innerHTML = chips('fd', itemList, F.d, true);
     $('amexFc').innerHTML = chips('fc', catList(), F.c, true);
+    const nf = [F.d, F.c, F.k, F.m].filter(Boolean).length;
+    $('amexClear').hidden = !nf;
     $('amexFk').innerHTML = chips('fk', KINDS, F.k, true);
     $('amexFm').innerHTML = [['', 'All']].concat(monthList.map(ym => [ym, ymName(ym)])).map(([v, t]) =>
       `<button type="button" class="pk-chip${v === F.m ? ' on' : ''}" data-g="fm" data-v="${esc(v)}">${esc(t)}</button>`).join('');
@@ -214,16 +224,16 @@
     $('amexUsual').innerHTML = [...used.values()].sort((a, b) => b.n - a.n).slice(0, 8)
       .map(u => `<button type="button" class="pk-chip" data-g="use" data-v="${esc(u.r.ds)}">${esc(u.r.ds)} ${u.r.v}</button>`).join('');
 
-    // by benefit
+    // by benefit: every item under the other filters; tap a row to filter the page on it, tap again to clear
     const by = new Map();
-    shown.forEach(r => { const x = by.get(r.ds) || { n: 0, v: 0, c: r.c, k: r.k, auto: r.auto }; x.n++; x.v += r.v; by.set(r.ds, x); });
+    ben.filter(passNoD).forEach(r => { const x = by.get(r.ds) || { n: 0, v: 0, c: r.c, k: r.k, auto: r.auto }; x.n++; x.v += r.v; by.set(r.ds, x); });
     $('amexBy').innerHTML = [...by.entries()].sort((a, b) => b[1].v - a[1].v).map(([ds, x]) =>
-      `<div class="ax-row"><div><div>${esc(ds)}${x.auto ? ' <span class="ax-tag">auto</span>' : ''}</div>
-       <div class="ax-sub">${esc(x.c)} · ${esc(x.k)} · ${x.n}×</div></div><div class="ax-v">${eur(x.v)}</div></div>`).join('')
+      `<button type="button" class="ax-row ax-pick${ds === F.d ? ' on' : ''}" data-g="fd" data-v="${esc(ds === F.d ? '' : ds)}"><div><div>${esc(ds)}${x.auto ? ' <span class="ax-tag">auto</span>' : ''}</div>
+       <div class="ax-sub">${esc(x.c)} · ${esc(x.k)} · ${x.n}×</div></div><div class="ax-v">${eur(x.v)}</div></button>`).join('')
       || '<p class="ax-sub">Nothing with this filter.</p>';
 
-    // chart: every month (category filter applies; Baseline and Lifestyle always both shown)
-    const benC = ben.filter(r => !F.c || r.c === F.c);
+    // chart: every month (item, category filters apply; Baseline/Lifestyle/Cost via the legend)
+    const benC = ben.filter(r => (!F.c || r.c === F.c) && passD(r));
     const cm = [...new Set([...benC.map(r => r.ym), ...allC.map(r => r.ym)])].sort();
     const sum = (a, f) => a.filter(f).reduce((s, r) => s + r.v, 0);
     const data = cm.map(ym => ({ ym, bl: sum(benC, r => r.ym === ym && r.k !== 'Lifestyle'),
@@ -301,6 +311,7 @@
     $('btnAmex').addEventListener('click', () => { showView('viewAmex'); start(); render(); });
     $('amexAdd').addEventListener('click', add);
     $('amexCancel').addEventListener('click', stopEdit);
+    $('amexGoAdd').addEventListener('click', () => { $('amexForm').scrollIntoView({ behavior: 'smooth', block: 'start' }); $('amexDs').focus({ preventScroll: true }); });
     $('amexShow').addEventListener('click', () => { showList = !showList; render(); });
     $('viewAmex').addEventListener('click', e => {
       const b = e.target.closest('button'); if (!b) return;
@@ -319,7 +330,8 @@
         if (!SHOW.bl && !SHOW.lf && !SHOW.co) SHOW[v] = true;
         render(); return;
       }
-      if (g === 'fc') F.c = v; else if (g === 'fk') F.k = v; else if (g === 'fm') F.m = v;
+      if (g === 'clear') { F.c = F.k = F.m = F.d = ''; render(); return; }
+      if (g === 'fd') F.d = v; else if (g === 'fc') F.c = v; else if (g === 'fk') F.k = v; else if (g === 'fm') F.m = v;
       else if (g === 'ac') FORM.c = v; else if (g === 'ak') FORM.k = v;
       else if (g === 'acnew') { const n = (prompt('New category') || '').trim(); if (n) FORM.c = n; else return; }
       else if (g === 'use') {

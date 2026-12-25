@@ -454,6 +454,11 @@ body {
 .axc-key { align-items: center; }
 .axc-col b.g { color: var(--success); } .axc-col b.w { color: #fff; } .axc-col b.r { color: var(--danger); }
 .ax-ed { background: none; border: none; color: var(--secondary); cursor: pointer; padding: 4px; vertical-align: middle; }
+/* v2.30: By benefit rows are buttons that filter on that item */
+.ax-pick { width: 100%; background: none; border: none; border-top: 0.5px solid var(--border); color: inherit;
+  font: inherit; text-align: left; cursor: pointer; padding: 8px 6px; }
+.ax-pick.on { background: rgba(10,132,255,0.15); border-radius: 8px; }
+.ax-hint { font-size: 10px; color: var(--secondary); text-transform: none; font-weight: 400; margin-left: 6px; }
 .ax-row.editing { background: rgba(10,132,255,0.12); border-radius: 8px; }
 .ax-show, .ax-cancel { width: 100%; margin-top: 8px; background: transparent; border: 1px solid var(--border); color: var(--primary); }
 .axc-key span::before { content: ''; display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 4px; background: var(--c); }
@@ -475,7 +480,7 @@ body {
     <button id="btnRecent">History</button>
     <button id="btnAmex">AMEX</button>
   </div>
-  <h1>Expense Tracker <small class="ver">v2.29</small></h1>
+  <h1>Expense Tracker <small class="ver">v2.30</small></h1>
   <button id="btnNew">+ New</button>
 </div>
 <div class="mode-banner" id="modeBanner" hidden>Test mode: entries go to a sandbox, not your real data.</div>
@@ -587,16 +592,27 @@ body {
       <div><div class="field-label">Net</div><div class="ax-big" id="amexN">–</div></div>
     </div>
     <div class="ax-sub" id="amexStatus">Loading…</div>
+    <button type="button" class="btn ax-show" id="amexGoAdd">+ Add benefit</button>
   </div>
+  <!-- v2.30: filters first, then the history (chart, by month, by benefit, entries), the form last -->
   <div class="card">
-    <div class="field-label">Category</div>
+    <div class="field-label">Item</div>
+    <div class="pk-row" id="amexFd"></div>
+    <div class="field-label" style="margin-top:8px">Category</div>
     <div class="pk-row" id="amexFc"></div>
     <div class="field-label" style="margin-top:8px">Kind</div>
     <div class="pk-row" id="amexFk"></div>
     <div class="field-label" style="margin-top:8px">Month</div>
     <div class="pk-row" id="amexFm"></div>
+    <button type="button" class="btn ax-show" id="amexClear" data-g="clear" hidden>Clear filters</button>
   </div>
-  <div class="card">
+  <div class="card"><div class="field-label">Costs vs benefits by month</div><div id="amexChart"></div></div>
+  <div class="card"><div class="field-label">By month</div><div id="amexMonths"></div></div>
+  <div class="card"><div class="field-label">By benefit <span class="ax-hint">tap one to filter</span></div><div id="amexBy"></div></div>
+  <div class="card"><div class="field-label">Entries</div>
+    <button type="button" class="btn ax-show" id="amexShow">Show entries</button>
+    <div id="amexList"></div></div>
+  <div class="card" id="amexForm">
     <div class="field-label">Add benefit</div>
     <div class="pk-row" id="amexUsual"></div>
     <div class="ax-form">
@@ -609,12 +625,6 @@ body {
     <button class="btn btn-primary" id="amexAdd" style="margin-top:8px">Add</button>
     <button class="btn ax-cancel" id="amexCancel" hidden>Cancel edit</button>
   </div>
-  <div class="card"><div class="field-label">By benefit</div><div id="amexBy"></div></div>
-  <div class="card"><div class="field-label">Costs vs benefits by month</div><div id="amexChart"></div></div>
-  <div class="card"><div class="field-label">By month</div><div id="amexMonths"></div></div>
-  <div class="card"><div class="field-label">Entries</div>
-    <button type="button" class="btn ax-show" id="amexShow">Show entries</button>
-    <div id="amexList"></div></div>
 </div>
 </div>
 
@@ -1951,7 +1961,7 @@ window.ET2 = ET2;
 window.addEventListener('online', () => { updateSyncStatus(); refreshHistoryView(); });
 window.addEventListener('offline', () => { updateSyncStatus(); refreshHistoryView(); });
 </script>
-<script src="amex.js?v=2.29"></script>
+<script src="amex.js?v=2.30"></script>
 <!-- v2 data layer: every Firebase call lives in store.js (skipped in fake/test mode) -->
 <script type="module">
 if (!window.ET2_FAKE) {
