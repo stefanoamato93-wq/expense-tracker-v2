@@ -446,6 +446,16 @@ body {
 .axc-col b { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); font-size: 9px; font-weight: 600; color: #ff9f0a; white-space: nowrap; }
 .axc-n { font-size: 10px; color: var(--secondary); margin-top: 3px; white-space: nowrap; }
 .axc-key { display: flex; gap: 12px; font-size: 11px; color: var(--secondary); margin-top: 8px; flex-wrap: wrap; }
+/* v2.28: legend items are toggles (tap to hide/show that part of the chart) */
+.axc-k { background: none; border: 1px solid var(--border); border-radius: 12px; color: var(--text, #fff);
+  font: inherit; font-size: 11px; padding: 3px 9px; cursor: pointer; }
+.axc-k::before { content: ''; display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 4px; background: var(--c); }
+.axc-k.off { opacity: 0.35; text-decoration: line-through; }
+.axc-key { align-items: center; }
+.axc-col b.g { color: var(--success); }
+.ax-ed { background: none; border: none; color: var(--secondary); cursor: pointer; padding: 4px; vertical-align: middle; }
+.ax-row.editing { background: rgba(10,132,255,0.12); border-radius: 8px; }
+.ax-show, .ax-cancel { width: 100%; margin-top: 8px; background: transparent; border: 1px solid var(--border); color: var(--primary); }
 .axc-key span::before { content: ''; display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 4px; background: var(--c); }
 </style>
 </head>
@@ -465,7 +475,7 @@ body {
     <button id="btnRecent">History</button>
     <button id="btnAmex">AMEX</button>
   </div>
-  <h1>Expense Tracker <small class="ver">v2.27</small></h1>
+  <h1>Expense Tracker <small class="ver">v2.28</small></h1>
   <button id="btnNew">+ New</button>
 </div>
 <div class="mode-banner" id="modeBanner" hidden>Test mode: entries go to a sandbox, not your real data.</div>
@@ -597,11 +607,14 @@ body {
     <div class="pk-row" id="amexAc" style="margin-top:6px"></div>
     <div class="pk-row" id="amexAk" style="margin-top:6px"></div>
     <button class="btn btn-primary" id="amexAdd" style="margin-top:8px">Add</button>
+    <button class="btn ax-cancel" id="amexCancel" hidden>Cancel edit</button>
   </div>
   <div class="card"><div class="field-label">By benefit</div><div id="amexBy"></div></div>
   <div class="card"><div class="field-label">Costs vs benefits by month</div><div id="amexChart"></div></div>
   <div class="card"><div class="field-label">By month</div><div id="amexMonths"></div></div>
-  <div class="card"><div class="field-label">Entries</div><div id="amexList"></div></div>
+  <div class="card"><div class="field-label">Entries</div>
+    <button type="button" class="btn ax-show" id="amexShow">Show entries</button>
+    <div id="amexList"></div></div>
 </div>
 </div>
 
@@ -1938,7 +1951,7 @@ window.ET2 = ET2;
 window.addEventListener('online', () => { updateSyncStatus(); refreshHistoryView(); });
 window.addEventListener('offline', () => { updateSyncStatus(); refreshHistoryView(); });
 </script>
-<script src="amex.js?v=2.6"></script>
+<script src="amex.js?v=2.28"></script>
 <!-- v2 data layer: every Firebase call lives in store.js (skipped in fake/test mode) -->
 <script type="module">
 if (!window.ET2_FAKE) {

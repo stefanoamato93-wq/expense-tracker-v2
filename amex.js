@@ -119,6 +119,9 @@
   let BEN = {}, MON = [], started = false, seeding = false, fixing = false;
   const F = { c: '', k: '', m: '' };          // '' = all; m = 'YYYY-MM'
   const FORM = { c: 'Value Equivalent', k: 'Baseline' };
+  const SHOW = { bl: true, lf: true, co: true };   // chart parts on/off (tap the legend)
+  let EDIT = null, showList = false;              // EDIT = id of the entry being edited
+  const PEN = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>';
   const $ = id => document.getElementById(id);
   const eur = n => (n < 0 ? '−' : '') + '€' + Math.abs(Math.round(n)).toLocaleString('it-IT');
   const ymOf = d => String(d || '').slice(0, 7);
@@ -225,16 +228,20 @@
     const sum = (a, f) => a.filter(f).reduce((s, r) => s + r.v, 0);
     const data = cm.map(ym => ({ ym, bl: sum(benC, r => r.ym === ym && r.k !== 'Lifestyle'),
       lf: sum(benC, r => r.ym === ym && r.k === 'Lifestyle'), co: sum(allC, r => r.ym === ym) }));
-    const top = Math.max(1, ...data.map(x => Math.max(x.bl + x.lf, x.co)));
+    const bv = x => (SHOW.bl ? x.bl : 0) + (SHOW.lf ? x.lf : 0), cv = x => SHOW.co ? x.co : 0;
+    const top = Math.max(1, ...data.map(x => Math.max(bv(x), cv(x))));
     const h = n => (n / top * 100).toFixed(1) + '%';
     const totLf = data.reduce((s, x) => s + x.lf, 0), totB = data.reduce((s, x) => s + x.bl + x.lf, 0);
+    // label on top of the benefit bar: Lifestyle when shown alone or with Baseline, else Baseline
+    const lab = x => SHOW.lf ? x.lf : (SHOW.bl ? x.bl : 0);
+    const key = (g, c, t) => `<button type="button" class="axc-k${SHOW[g] ? '' : ' off'}" data-g="cx" data-v="${g}" style="--c:${c}">${t}</button>`;
     $('amexChart').innerHTML = `<div class="axc">${data.map(x =>
       `<div class="axc-m${x.ym === F.m ? ' on' : ''}"><div class="axc-bars">` +
-      `<div class="axc-col" style="height:${h(x.bl + x.lf)}">${x.lf ? `<b>${Math.round(x.lf)}</b>` : ''}<i class="bl" style="flex:${x.bl}"></i><i class="lf" style="flex:${x.lf}"></i></div>` +
-      `<div class="axc-col" style="height:${h(x.co)}"><i class="co" style="flex:1"></i></div>` +
+      (SHOW.bl || SHOW.lf ? `<div class="axc-col" style="height:${h(bv(x))}">${lab(x) ? `<b${SHOW.lf ? '' : ' class="g"'}>${Math.round(lab(x))}</b>` : ''}${SHOW.bl ? `<i class="bl" style="flex:${x.bl}"></i>` : ''}${SHOW.lf ? `<i class="lf" style="flex:${x.lf}"></i>` : ''}</div>` : '') +
+      (SHOW.co ? `<div class="axc-col" style="height:${h(x.co)}"><i class="co" style="flex:1"></i></div>` : '') +
       `</div><div class="axc-n">${ymName(x.ym).split(' ')[0]}</div></div>`).join('')}</div>` +
-      `<div class="axc-key"><span style="--c:var(--success)">Baseline</span><span style="--c:#ff9f0a">Lifestyle</span><span style="--c:var(--danger)">Cost</span>` +
-      `<span style="--c:transparent">Lifestyle ${eur(totLf)} = ${totB ? Math.round(totLf / totB * 100) : 0}% of benefits</span></div>`;
+      `<div class="axc-key">${key('bl', 'var(--success)', 'Baseline')}${key('lf', '#ff9f0a', 'Lifestyle')}${key('co', 'var(--danger)', 'Cost')}` +
+      `<span>Lifestyle ${eur(totLf)} = ${totB ? Math.round(totLf / totB * 100) : 0}% of benefits</span></div>`;
 
     // by month
     const months = new Set([...shown.map(r => r.ym), ...costs.map(r => r.ym)]);
@@ -249,10 +256,23 @@
 
     // entries, newest first
     const list = shown.slice().sort((a, b) => (b.d || '').localeCompare(a.d || '') || ((b.o || 0) - (a.o || 0)));
-    $('amexList').innerHTML = list.map(r =>
-      `<div class="ax-row"><div><div>${esc(r.ds)}</div><div class="ax-sub">${ymName(r.ym)} · ${esc(r.c)} · ${esc(r.k)}</div></div>
-       <div class="ax-v">${eur(r.v)}${r.auto ? ' <span class="ax-tag">auto</span>' : ` <button type="button" class="ax-del" data-id="${esc(r.id)}" aria-label="Delete">✕</button>`}</div></div>`).join('');
+    $('amexShow').textContent = (showList ? 'Hide entries' : 'Show entries') + ` (${list.length})`;
+    $('amexList').innerHTML = !showList ? '' : list.map(r =>
+      `<div class="ax-row${r.id === EDIT ? ' editing' : ''}"><div><div>${esc(r.ds)}</div><div class="ax-sub">${ymName(r.ym)} · ${esc(r.c)} · ${esc(r.k)}</div></div>
+       <div class="ax-v">${eur(r.v)}${r.auto ? ' <span class="ax-tag">auto</span>' : ` <button type="button" class="ax-ed" data-g="edit" data-v="${esc(r.id)}" aria-label="Edit">${PEN}</button><button type="button" class="ax-del" data-id="${esc(r.id)}" aria-label="Delete">✕</button>`}</div></div>`).join('');
+    $('amexAdd').textContent = EDIT ? 'Save changes' : 'Add';
+    $('amexCancel').hidden = !EDIT;
   }
+
+  function startEdit(id) {
+    const r = BEN[id]; if (!r) return;
+    EDIT = id;
+    $('amexDs').value = r.ds || ''; $('amexV').value = r.v; $('amexD').value = r.d || today();
+    FORM.c = r.c || FORM.c; FORM.k = r.k || FORM.k;
+    render();
+    $('amexDs').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+  function stopEdit() { EDIT = null; $('amexDs').value = ''; $('amexV').value = ''; $('amexD').value = today(); render(); }
 
   function add() {
     const ds = $('amexDs').value.trim();
@@ -261,6 +281,13 @@
     if (!ds) { showToast('Add a description'); return; }
     if (!(v > 0)) { showToast('Add a value'); return; }
     if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) { showToast('Pick a date'); return; }
+    if (EDIT && BEN[EDIT]) {                 // edit: same id, keep its order
+      const id = EDIT, o = BEN[EDIT].o || Date.now();
+      STORE.putAmex({ [id]: { d, v, ds, c: FORM.c, k: FORM.k, o } }).catch(e => showToast('Save failed: ' + (e.code || e.message)));
+      showToast('Saved ' + ds + ' ' + eur(v));
+      stopEdit();
+      return;
+    }
     const id = 'a' + (crypto.randomUUID ? crypto.randomUUID().replace(/-/g, '') : Date.now().toString(36) + Math.random().toString(36).slice(2));
     STORE.putAmex({ [id]: { d, v, ds, c: FORM.c, k: FORM.k, o: Date.now() } }).catch(e => showToast('Save failed: ' + (e.code || e.message)));
     $('amexDs').value = ''; $('amexV').value = '';
@@ -273,13 +300,24 @@
     $('amexD').value = today();
     $('btnAmex').addEventListener('click', () => { showView('viewAmex'); start(); render(); });
     $('amexAdd').addEventListener('click', add);
+    $('amexCancel').addEventListener('click', stopEdit);
+    $('amexShow').addEventListener('click', () => { showList = !showList; render(); });
     $('viewAmex').addEventListener('click', e => {
       const b = e.target.closest('button'); if (!b) return;
       const g = b.dataset.g, v = b.dataset.v;
       if (b.classList.contains('ax-del')) {
         const r = BEN[b.dataset.id];
-        if (r && confirm(`Delete ${r.ds} ${eur(r.v)}?`)) STORE.delAmex([b.dataset.id]).catch(err => showToast('Delete failed: ' + (err.code || err.message)));
+        if (r && confirm(`Delete ${r.ds} ${eur(r.v)}?`)) {
+          if (EDIT === b.dataset.id) stopEdit();
+          STORE.delAmex([b.dataset.id]).catch(err => showToast('Delete failed: ' + (err.code || err.message)));
+        }
         return;
+      }
+      if (g === 'edit') { startEdit(v); return; }
+      if (g === 'cx') {                       // chart legend: show/hide one part, never all off
+        SHOW[v] = !SHOW[v];
+        if (!SHOW.bl && !SHOW.lf && !SHOW.co) SHOW[v] = true;
+        render(); return;
       }
       if (g === 'fc') F.c = v; else if (g === 'fk') F.k = v; else if (g === 'fm') F.m = v;
       else if (g === 'ac') FORM.c = v; else if (g === 'ak') FORM.k = v;

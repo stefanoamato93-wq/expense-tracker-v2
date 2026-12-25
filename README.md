@@ -198,6 +198,10 @@ Header button **AMEX**: is the AMEX Platinum worth its cost? Code in `amex.js`, 
 - Filters: category (Cash discount, Value Equivalent, any new one) and kind (Baseline, Lifestyle); costs ignore these two.
   **Month** filter (v2.3): All or one month, newest first; it filters benefits AND costs, so Net is that month's net.
 - Add: description, €, date, category, kind; usual descriptions as chips fill the form. ✕ deletes (with confirm).
+- v2.28 (25 Dec 2026): **Chart legend chips are toggles** (Baseline / Lifestyle / Cost, tap to hide/show; at least one stays on;
+  bar heights rescale to what is shown). **Edit**: the pencil on a manual entry loads it into the form, the button becomes
+  "Save changes" (same id and order, `putAmex`), "Cancel edit" leaves edit mode; auto (membership points) rows are not editable.
+  **Entries** list is hidden until "Show entries (N)" is tapped.
 - First open seeds Stefano's 84-row starting list (ids `seed001…`, €1,805) and sets `seeded: true`.
 
 ## Buttons
