@@ -235,12 +235,12 @@
        <div class="ax-sub">${esc(x.c)} · ${esc(x.k)} · ${x.n}×</div></div><div class="ax-v">${eur(x.v)}</div></button>`).join('')
       || '<p class="ax-sub">Nothing with this filter.</p>';
 
-    // chart: every month (item, category filters apply; Baseline/Lifestyle/Cost via the legend)
-    const benC = ben.filter(r => inF(F.c, r.c) && passD(r));
-    const cm = [...new Set([...benC.map(r => r.ym), ...allC.map(r => r.ym)])].sort();
+    // chart (v2.32): follows EVERY filter (item, category, kind, month); Baseline/Lifestyle/Cost also via the legend
+    const benC = shown;
+    const cm = [...new Set([...benC.map(r => r.ym), ...costs.map(r => r.ym)])].sort();
     const sum = (a, f) => a.filter(f).reduce((s, r) => s + r.v, 0);
     const data = cm.map(ym => ({ ym, bl: sum(benC, r => r.ym === ym && r.k !== 'Lifestyle'),
-      lf: sum(benC, r => r.ym === ym && r.k === 'Lifestyle'), co: sum(allC, r => r.ym === ym) }));
+      lf: sum(benC, r => r.ym === ym && r.k === 'Lifestyle'), co: sum(costs, r => r.ym === ym) }));
     const bv = x => (SHOW.bl ? x.bl : 0) + (SHOW.lf ? x.lf : 0), cv = x => SHOW.co ? x.co : 0;
     const top = Math.max(1, ...data.map(x => Math.max(bv(x), cv(x))));
     const h = n => (n / top * 100).toFixed(1) + '%';

@@ -210,6 +210,7 @@ Header button **AMEX**: is the AMEX Platinum worth its cost? Code in `amex.js`, 
   by benefit, entries, add form last.
 - v2.31: every filter (Item, Category, Kind, Month, By benefit rows) is multi-select: tap chips to add/remove,
   All clears that row. `F.*` are Sets.
+- v2.32: the chart follows every filter (item, category, kind, month); costs follow the month filter.
 - First open seeds Stefano's 84-row starting list (ids `seed001…`, €1,805) and sets `seeded: true`.
 
 ## Buttons
