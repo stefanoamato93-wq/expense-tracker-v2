@@ -117,7 +117,9 @@
   }
 
   let BEN = {}, MON = [], started = false, seeding = false, fixing = false;
-  const F = { c: '', k: '', m: '', d: '' };   // '' = all; m = 'YYYY-MM'; d = one benefit item (description)
+  const F = { c: new Set(), k: new Set(), m: new Set(), d: new Set() };   // empty = all; several picks allowed (v2.31); m = 'YYYY-MM'; d = benefit items
+  const inF = (set, x) => !set.size || set.has(x);
+  const fList = set => [...set].join(', ');
   const FORM = { c: 'Value Equivalent', k: 'Baseline' };
   const SHOW = { bl: true, lf: true, co: true };   // chart parts on/off (tap the legend)
   let EDIT = null, showList = false;              // EDIT = id of the entry being edited
@@ -171,9 +173,9 @@
     });
     return out;
   }
-  const passM = r => !F.m || r.ym === F.m;    // month filter: benefits AND costs
-  const passD = r => !F.d || r.ds === F.d;    // item filter (e.g. Membership points)
-  const passNoD = r => (!F.c || r.c === F.c) && (!F.k || r.k === F.k) && passM(r);
+  const passM = r => inF(F.m, r.ym);    // month filter: benefits AND costs
+  const passD = r => inF(F.d, r.ds);    // item filter (e.g. Membership points)
+  const passNoD = r => inF(F.c, r.c) && inF(F.k, r.k) && passM(r);
   const pass = r => passNoD(r) && passD(r);
   function catList() {
     const s = new Set(CATS0.concat(FORM.c));
@@ -183,19 +185,20 @@
 
   function chips(group, list, cur, withAll) {
     const items = (withAll ? [['', 'All']] : []).concat(list.map(x => [x, x]));
-    return items.map(([v, t]) => `<button type="button" class="pk-chip${v === cur ? ' on' : ''}" data-g="${group}" data-v="${esc(v)}">${esc(t)}</button>`).join('');
+    const isOn = v => cur instanceof Set ? (v ? cur.has(v) : !cur.size) : v === cur;
+    return items.map(([v, t]) => `<button type="button" class="pk-chip${isOn(v) ? ' on' : ''}" data-g="${group}" data-v="${esc(v)}">${esc(t)}</button>`).join('');
   }
 
   function render() {
     if (!$('viewAmex')) return;
     const ben = allBenefits(), allC = allCosts();
     const monthList = [...new Set([...ben.map(r => r.ym), ...allC.map(r => r.ym)])].sort().reverse();
-    if (F.m && !monthList.includes(F.m)) F.m = '';
+    [...F.m].forEach(x => { if (!monthList.includes(x)) F.m.delete(x); });
     // items, biggest total first (all time), for the Item filter chips
     const itTot = new Map();
     ben.forEach(r => itTot.set(r.ds, (itTot.get(r.ds) || 0) + r.v));
     const itemList = [...itTot.entries()].sort((a, b) => b[1] - a[1]).map(x => x[0]);
-    if (F.d && !itemList.includes(F.d)) F.d = '';
+    [...F.d].forEach(x => { if (!itemList.includes(x)) F.d.delete(x); });
     const costs = allC.filter(passM);
     const shown = ben.filter(pass);
     const B = shown.reduce((s, r) => s + r.v, 0), C = costs.reduce((s, r) => s + r.v, 0), N = B - C;
@@ -204,15 +207,15 @@
     $('amexN').textContent = (N > 0 ? '+' : '') + eur(N);
     $('amexN').className = 'ax-big ' + (N >= 0 ? 'pos' : 'neg');
     $('amexStatus').textContent = (N >= 0 ? 'The card pays for itself' : 'The card costs more than it gives') +
-      (F.m ? ` · ${ymName(F.m)}` : ` · since ${ymName(START)}`) +
-      (F.d || F.c || F.k ? ' · filtered: ' + [F.d, F.c, F.k].filter(Boolean).join(', ') : '');
+      (F.m.size ? ` · ${[...F.m].sort().map(ymName).join(', ')}` : ` · since ${ymName(START)}`) +
+      (F.d.size || F.c.size || F.k.size ? ' · filtered: ' + [F.d, F.c, F.k].map(fList).filter(Boolean).join(', ') : '');
     $('amexFd').innerHTML = chips('fd', itemList, F.d, true);
     $('amexFc').innerHTML = chips('fc', catList(), F.c, true);
-    const nf = [F.d, F.c, F.k, F.m].filter(Boolean).length;
+    const nf = F.d.size + F.c.size + F.k.size + F.m.size;
     $('amexClear').hidden = !nf;
     $('amexFk').innerHTML = chips('fk', KINDS, F.k, true);
     $('amexFm').innerHTML = [['', 'All']].concat(monthList.map(ym => [ym, ymName(ym)])).map(([v, t]) =>
-      `<button type="button" class="pk-chip${v === F.m ? ' on' : ''}" data-g="fm" data-v="${esc(v)}">${esc(t)}</button>`).join('');
+      `<button type="button" class="pk-chip${(v ? F.m.has(v) : !F.m.size) ? ' on' : ''}" data-g="fm" data-v="${esc(v)}">${esc(t)}</button>`).join('');
     $('amexAc').innerHTML = chips('ac', catList(), FORM.c, false) + '<button type="button" class="pk-chip add" data-g="acnew">+ New</button>';
     $('amexAk').innerHTML = chips('ak', KINDS, FORM.k, false);
 
@@ -228,12 +231,12 @@
     const by = new Map();
     ben.filter(passNoD).forEach(r => { const x = by.get(r.ds) || { n: 0, v: 0, c: r.c, k: r.k, auto: r.auto }; x.n++; x.v += r.v; by.set(r.ds, x); });
     $('amexBy').innerHTML = [...by.entries()].sort((a, b) => b[1].v - a[1].v).map(([ds, x]) =>
-      `<button type="button" class="ax-row ax-pick${ds === F.d ? ' on' : ''}" data-g="fd" data-v="${esc(ds === F.d ? '' : ds)}"><div><div>${esc(ds)}${x.auto ? ' <span class="ax-tag">auto</span>' : ''}</div>
+      `<button type="button" class="ax-row ax-pick${F.d.has(ds) ? ' on' : ''}" data-g="fd" data-v="${esc(ds)}"><div><div>${esc(ds)}${x.auto ? ' <span class="ax-tag">auto</span>' : ''}</div>
        <div class="ax-sub">${esc(x.c)} · ${esc(x.k)} · ${x.n}×</div></div><div class="ax-v">${eur(x.v)}</div></button>`).join('')
       || '<p class="ax-sub">Nothing with this filter.</p>';
 
     // chart: every month (item, category filters apply; Baseline/Lifestyle/Cost via the legend)
-    const benC = ben.filter(r => (!F.c || r.c === F.c) && passD(r));
+    const benC = ben.filter(r => inF(F.c, r.c) && passD(r));
     const cm = [...new Set([...benC.map(r => r.ym), ...allC.map(r => r.ym)])].sort();
     const sum = (a, f) => a.filter(f).reduce((s, r) => s + r.v, 0);
     const data = cm.map(ym => ({ ym, bl: sum(benC, r => r.ym === ym && r.k !== 'Lifestyle'),
@@ -246,7 +249,7 @@
     const lab = x => bv(x);                    // total of the visible benefit parts
     const key = (g, c, t) => `<button type="button" class="axc-k${SHOW[g] ? '' : ' off'}" data-g="cx" data-v="${g}" style="--c:${c}">${t}</button>`;
     $('amexChart').innerHTML = `<div class="axc">${data.map(x =>
-      `<div class="axc-m${x.ym === F.m ? ' on' : ''}"><div class="axc-bars">` +
+      `<div class="axc-m${F.m.has(x.ym) ? ' on' : ''}"><div class="axc-bars">` +
       (SHOW.bl || SHOW.lf ? `<div class="axc-col" style="height:${h(bv(x))}">${lab(x) ? `<b class="${SHOW.bl && !SHOW.lf ? 'g' : SHOW.lf && !SHOW.bl ? '' : 'w'}">${Math.round(lab(x))}</b>` : ''}${SHOW.bl ? `<i class="bl" style="flex:${x.bl}"></i>` : ''}${SHOW.lf ? `<i class="lf" style="flex:${x.lf}"></i>` : ''}</div>` : '') +
       (SHOW.co ? `<div class="axc-col" style="height:${h(x.co)}">${x.co ? `<b class="r">${Math.round(x.co)}</b>` : ''}<i class="co" style="flex:1"></i></div>` : '') +
       `</div><div class="axc-n">${ymName(x.ym).split(' ')[0]}</div></div>`).join('')}</div>` +
@@ -330,8 +333,9 @@
         if (!SHOW.bl && !SHOW.lf && !SHOW.co) SHOW[v] = true;
         render(); return;
       }
-      if (g === 'clear') { F.c = F.k = F.m = F.d = ''; render(); return; }
-      if (g === 'fd') F.d = v; else if (g === 'fc') F.c = v; else if (g === 'fk') F.k = v; else if (g === 'fm') F.m = v;
+      if (g === 'clear') { [F.c, F.k, F.m, F.d].forEach(x => x.clear()); render(); return; }
+      const fs = { fd: F.d, fc: F.c, fk: F.k, fm: F.m }[g];
+      if (fs) { if (!v) fs.clear(); else if (fs.has(v)) fs.delete(v); else fs.add(v); }   // All clears; a chip toggles
       else if (g === 'ac') FORM.c = v; else if (g === 'ak') FORM.k = v;
       else if (g === 'acnew') { const n = (prompt('New category') || '').trim(); if (n) FORM.c = n; else return; }
       else if (g === 'use') {

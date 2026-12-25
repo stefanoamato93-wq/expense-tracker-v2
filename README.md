@@ -208,6 +208,8 @@ Header button **AMEX**: is the AMEX Platinum worth its cost? Code in `amex.js`, 
   tappable "By benefit" rows (tap again to clear). It filters recap, chart, by month and entries; costs never change.
   "Clear filters" resets all four. New order: recap (+ Add benefit jumps to the form), filters, chart, by month,
   by benefit, entries, add form last.
+- v2.31: every filter (Item, Category, Kind, Month, By benefit rows) is multi-select: tap chips to add/remove,
+  All clears that row. `F.*` are Sets.
 - First open seeds Stefano's 84-row starting list (ids `seed001…`, €1,805) and sets `seeded: true`.
 
 ## Buttons
