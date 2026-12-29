@@ -68,6 +68,14 @@ grouped"); the answer is saved in `meta/settings.ruleoverj` and always wins.
 - **Asset Class Details** shows on a transfer only when one side is an investment account (`needsAsset(a)`: an account with several assets in `RULES.multi`, a Variable account, or more than one asset already seen on it in `RULES.aa`). Cash <-> cash transfers (FINECO -> AMEX) no longer ask, and the asset is cleared so nothing stale is saved. Non-transfers: unchanged (only on an account with several assets).
 - The account search boxes use a line magnifier (CSS background SVG on `.pk-find`) instead of the emoji in the placeholder.
 
+## v2.33 (29 Dec 2026): delete old details
+
+- The **Order** link right of DETAILS is now **Edit**. The sheet keeps the up / down arrows and adds a red **✕** per detail: it deletes that detail from the picker at once.
+- Deleted details sit under **Deleted** at the bottom of the sheet, each with **Restore**. Typing the same name again with **+ New** also brings it back.
+- Delete only hides it from the picker: past entries keep their detail, and the sankey is not affected.
+- Saved per label in `EXTRA.dhide` (`{LABEL: [DETAIL keys]}`) inside `meta/settings.extraj`, synced like `dord`. `detList(label)` leaves them out; `detList(label, false, true)` lists only them.
+- Edit shows for any label with at least one detail (deleted ones count).
+
 ## v2.26 (12 Dec 2026): labels easier to tell apart and to remember
 
 - **Fixed places.** Labels no longer move with recent use: Other and Income keep their all-time order, and the expenses follow a fixed order by family (`LFAM`). Details chips are also in a fixed order (all-time use, `stableSort`); the detail picked when you tap a label is still the most used recently (`detList(label, true)`). A hand order (Order sheet) still wins.

@@ -186,6 +186,11 @@ body {
   color: var(--text); cursor: pointer; display: flex; align-items: center; justify-content: center; }
 .ord-row button:disabled { opacity: 0.25; }
 .ord-row button svg { width: 18px; height: 18px; }
+/* v2.33: delete (hide) a detail you no longer use; Deleted list can bring it back */
+.ord-row button.del { color: var(--danger); }
+.ord-row.gone .nm { color: var(--secondary); }
+.ord-row button.back { width: auto; padding: 0 12px; color: var(--primary); font-size: 13px; }
+.ord-sec { margin: 14px 0 4px; font-size: 12px; color: var(--secondary); text-transform: uppercase; letter-spacing: 0.5px; }
 </style>
 <style>
 /* Text Roll Picker */
@@ -480,7 +485,7 @@ body {
     <button id="btnRecent">History</button>
     <button id="btnAmex">AMEX</button>
   </div>
-  <h1>Expense Tracker <small class="ver">v2.32</small></h1>
+  <h1>Expense Tracker <small class="ver">v2.33</small></h1>
   <button id="btnNew">+ New</button>
 </div>
 <div class="mode-banner" id="modeBanner" hidden>Test mode: entries go to a sandbox, not your real data.</div>
@@ -504,7 +509,7 @@ body {
 
   <!-- Details of the picked label -->
   <div class="card hidden" id="cardDetails">
-    <div class="field-label">Details <span id="detFor"></span> <button type="button" class="lnk" id="btnDetOrder">Order</button></div>
+    <div class="field-label">Details <span id="detFor"></span> <button type="button" class="lnk" id="btnDetOrder">Edit</button></div>
     <div class="pk-row" id="pkD"></div>
   </div>
 
@@ -710,12 +715,14 @@ const DEFAULT_LISTS = {
 const EXTRA_KEY = 'et2-extra';
 function cleanExtra(x) {
   const ok = a => Array.isArray(a) ? a.filter(v => typeof v === 'string' && v.trim()) : [];
-  const o = { acct: [], label: [], det: {}, acdf: [], dord: {} };
+  const o = { acct: [], label: [], det: {}, acdf: [], dord: {}, dhide: {} };
   if (x && typeof x === 'object') {
     o.acct = ok(x.acct); o.label = ok(x.label); o.acdf = ok(x.acdf);
     if (x.det && typeof x.det === 'object') for (const l in x.det) o.det[l] = ok(x.det[l]);
     // v2.25: detail order set by hand, per label {LABEL: [DETAIL keys]}
     if (x.dord && typeof x.dord === 'object') for (const l in x.dord) { const a = ok(x.dord[l]); if (a.length) o.dord[l] = a; }
+    // v2.33: details you deleted from the picker, per label {LABEL: [DETAIL keys]} (old rows keep them)
+    if (x.dhide && typeof x.dhide === 'object') for (const l in x.dhide) { const a = ok(x.dhide[l]); if (a.length) o.dhide[l] = a; }
   }
   return o;
 }
@@ -856,8 +863,10 @@ function withExtra(list, extra) {
 // Hand-ordered ones come first in your order; details used later go after them, by use.
 // v2.26: shown in a FIXED order (all-time use), so a detail stays in the same place;
 // byUse = recent use first (only for the detail picked when you tap the label)
-function detList(label, byUse) {
-  const lk = NORM(label), list = withExtra(CAT.det[lk] || [], EXTRA.det[lk]), ord = EXTRA.dord[lk];
+function detList(label, byUse, withHidden) {
+  const lk = NORM(label), hid = new Set(EXTRA.dhide[lk] || []), ord = EXTRA.dord[lk];
+  const list = withExtra(CAT.det[lk] || [], EXTRA.det[lk]).filter(it => withHidden ? hid.has(it.k) : !hid.has(it.k));
+  if (withHidden) return list;
   if (!ord || !ord.length) return byUse ? list : stableSort(list);
   const pos = new Map(ord.map((k, i) => [k, i]));
   return list.map((it, i) => [it, pos.has(it.k) ? pos.get(it.k) : ord.length + i])
@@ -985,7 +994,7 @@ function renderPickers() {
   const lk = NORM(PICK.l), lc = labelKind(lk) === 'O' ? '#0a84ff' : labelKind(lk) === 'I' ? '#30d158' : (LCOL[lk] || '#ff453a');
   $('cardDetails').style.setProperty('--lc', lc); $('cardDetails').style.setProperty('--lcbg', rgba(lc, 0.22));
   setHtml($('detFor'), PICK.l ? `<span class="df-ic">${ICONS[lk] || ''}</span>${esc(niceName(PICK.l))}` : '');
-  $('btnDetOrder').classList.toggle('hidden', detList(PICK.l).length < 2);
+  $('btnDetOrder').classList.toggle('hidden', !PICK.l || (!detList(PICK.l).length && !detList(PICK.l, false, true).length));
   const tr = isTransferPick();
   $('cardAccountPlus').classList.toggle('hidden', !tr);
   // v2.8: the asset is asked for a transfer, and for any entry on an account with several assets
@@ -1040,7 +1049,8 @@ function addNew(key) {
   if (key === 'a' || key === 'a2') put(EXTRA.acct);
   else if (key === 'l') put(EXTRA.label);
   else if (key === 'x' || key === 'x2') put(EXTRA.acdf);
-  else { const lk = NORM(PICK.l); put(EXTRA.det[lk] || (EXTRA.det[lk] = [])); }
+  else { const lk = NORM(PICK.l); put(EXTRA.det[lk] || (EXTRA.det[lk] = []));
+    if (EXTRA.dhide[lk]) { EXTRA.dhide[lk] = EXTRA.dhide[lk].filter(x => x !== k); if (!EXTRA.dhide[lk].length) delete EXTRA.dhide[lk]; } }
   saveExtra();
   pick(key, v);
 }
@@ -1066,13 +1076,26 @@ document.getElementById('viewForm').addEventListener('keydown', e => {
 // (EXTRA.dord, synced like '+ New' names). Reset goes back to the order by use.
 const UP_IC = SVG('<path d="M6 15l6-6 6 6"/>'), DN_IC = SVG('<path d="M6 9l6 6 6-6"/>');
 function drawOrder() {
-  const list = detList(PICK.l), n = list.length;
-  document.getElementById('ordTitle').textContent = 'Order: ' + niceName(PICK.l);
+  const list = detList(PICK.l), n = list.length, gone = detList(PICK.l, false, true);
+  document.getElementById('ordTitle').textContent = niceName(PICK.l);
   document.getElementById('ordReset').style.visibility = EXTRA.dord[NORM(PICK.l)] ? '' : 'hidden';
   document.getElementById('ordList').innerHTML = list.map((it, i) =>
     `<div class="ord-row"><span class="no">${i + 1}</span><span class="nm">${esc(it.s)}</span>` +
     `<button type="button" data-mv="-1" data-i="${i}" aria-label="Up"${i ? '' : ' disabled'}>${UP_IC}</button>` +
-    `<button type="button" data-mv="1" data-i="${i}" aria-label="Down"${i < n - 1 ? '' : ' disabled'}>${DN_IC}</button></div>`).join('');
+    `<button type="button" data-mv="1" data-i="${i}" aria-label="Down"${i < n - 1 ? '' : ' disabled'}>${DN_IC}</button>` +
+    `<button type="button" class="del" data-del="${esc(it.k)}" aria-label="Delete">${DEL_IC}</button></div>`).join('') +
+    (gone.length ? `<div class="ord-sec">Deleted</div>` + gone.map(it =>
+      `<div class="ord-row gone"><span class="no"></span><span class="nm">${esc(it.s)}</span>` +
+      `<button type="button" class="back" data-back="${esc(it.k)}">Restore</button></div>`).join('') : '');
+}
+// v2.33: delete = hide the detail from the picker (past entries keep it); Restore brings it back
+const DEL_IC = SVG('<path d="M6 6l12 12M18 6 6 18"/>');
+function setHidden(k, on) {
+  const lk = NORM(PICK.l), arr = (EXTRA.dhide[lk] || []).filter(x => x !== k);
+  if (on) arr.push(k);
+  if (arr.length) EXTRA.dhide[lk] = arr; else delete EXTRA.dhide[lk];
+  if (on && NORM(PICK.d) === k) { const ds = detList(PICK.l, true); PICK.d = ds.length ? ds[0].s : ''; }
+  saveExtra(); haptic(10); drawOrder();
 }
 function closeOrder() { document.getElementById('ordModal').classList.add('hidden'); OPEN.d = false; renderPickers(); }
 document.getElementById('btnDetOrder').addEventListener('click', () => {
@@ -1080,6 +1103,8 @@ document.getElementById('btnDetOrder').addEventListener('click', () => {
   drawOrder(); document.getElementById('ordModal').classList.remove('hidden');
 });
 document.getElementById('ordList').addEventListener('click', e => {
+  const d = e.target.closest('[data-del],[data-back]');
+  if (d) { setHidden(d.dataset.del || d.dataset.back, !!d.dataset.del); return; }
   const b = e.target.closest('[data-mv]'); if (!b || b.disabled) return;
   const keys = detList(PICK.l).map(it => it.k), i = +b.dataset.i, j = i + (+b.dataset.mv);
   if (j < 0 || j >= keys.length) return;
