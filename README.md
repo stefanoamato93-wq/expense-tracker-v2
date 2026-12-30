@@ -68,6 +68,12 @@ grouped"); the answer is saved in `meta/settings.ruleoverj` and always wins.
 - **Asset Class Details** shows on a transfer only when one side is an investment account (`needsAsset(a)`: an account with several assets in `RULES.multi`, a Variable account, or more than one asset already seen on it in `RULES.aa`). Cash <-> cash transfers (FINECO -> AMEX) no longer ask, and the asset is cleared so nothing stale is saved. Non-transfers: unchanged (only on an account with several assets).
 - The account search boxes use a line magnifier (CSS background SVG on `.pk-find`) instead of the emoji in the placeholder.
 
+## v2.34 (30 Dec 2026): AMEX entries show the day
+
+- AMEX history rows show the full date (`30 Dec 26`), not just the month (`dayName` in `amex.js`). Every row already stores `d` as YYYY-MM-DD.
+- Rows with no known day use the 1st of the month (the seed list was always day 1).
+- One-time fix `FIX_VER 2`: entries created on 30 Dec 2026 (by `o` timestamp) get `d = 2026-12-30`. Runs once in Firebase when the AMEX tab opens.
+
 ## v2.33 (29 Dec 2026): delete old details
 
 - The **Order** link right of DETAILS is now **Edit**. The sheet keeps the up / down arrows and adds a red **✕** per detail: it deletes that detail from the picker at once.

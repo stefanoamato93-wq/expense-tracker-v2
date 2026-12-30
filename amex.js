@@ -100,7 +100,10 @@
   const p2 = n => String(n).padStart(2, '0');
   // Fixed values (9 Nov 2026): Lounge Baseline 10, Lounge Lifestyle 25, Fast Track 10.
   // Used for every past row (one-time fix in Firebase, FIX_VER) and every new one.
-  const FIX_VER = 1;
+  // FIX_VER 2 (v2.34, 30 Dec 2026): entries created on 30 Dec 2026 get that date as their day.
+  // Older rows with no known day keep the 1st of the month (seed rows already use day 1).
+  const FIX_VER = 2;
+  const FIX2_DAY = '2026-12-30', FIX2_FROM = new Date(2026, 11, 30).getTime(), FIX2_TO = new Date(2026, 11, 31).getTime();
   function price(ds, k) {
     const n = String(ds || '').trim().toLowerCase();
     if (n === 'lounge') return k === 'Lifestyle' ? 25 : 10;
@@ -127,6 +130,8 @@
   const $ = id => document.getElementById(id);
   const eur = n => (n < 0 ? '−' : '') + '€' + Math.abs(Math.round(n)).toLocaleString('it-IT');
   const ymOf = d => String(d || '').slice(0, 7);
+  // v2.34: entry date with the day, e.g. '30 Dec 26'; no day known -> 1st of the month
+  const dayName = (d, ym) => { const s = String(d || ''); const dd = /^\d{4}-\d{2}-\d{2}/.test(s) ? +s.slice(8, 10) : 1; return dd + ' ' + ymName(ym || s.slice(0, 7)); };
   const ymName = ym => { const [y, m] = ym.split('-'); return ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+m - 1] + ' ' + y.slice(2); };
 
   function start() {
@@ -141,9 +146,15 @@
       } else if (s.seeded && !s.fromCache && (s.fix || 0) < FIX_VER && !fixing) {   // one-time: set the fixed values on past rows
         fixing = true;
         const ch = {};
-        for (const id in BEN) { const r = BEN[id], p = price(r.ds, r.k); if (p != null && r.v !== p) ch[id] = { ...r, v: p }; }
+        for (const id in BEN) {
+          const r = { ...BEN[id] }; let changed = false;
+          const p = price(r.ds, r.k); if (p != null && r.v !== p) { r.v = p; changed = true; }
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(r.d || '') && /^\d{4}-\d{2}/.test(r.d || '')) { r.d = r.d.slice(0, 7) + '-01'; changed = true; }
+          if ((s.fix || 0) < 2 && r.o >= FIX2_FROM && r.o < FIX2_TO && r.d !== FIX2_DAY) { r.d = FIX2_DAY; changed = true; }
+          if (changed) ch[id] = r;
+        }
         STORE.putAmex(ch, { fix: FIX_VER })
-          .then(() => { if (Object.keys(ch).length) showToast(`Updated ${Object.keys(ch).length} Lounge/Fast Track rows`); })
+          .then(() => { if (Object.keys(ch).length) showToast(`Updated ${Object.keys(ch).length} AMEX rows`); })
           .catch(e => { fixing = false; showToast('Update failed: ' + (e.code || e.message)); });
       }
       render();
@@ -271,7 +282,7 @@
     const list = shown.slice().sort((a, b) => (b.d || '').localeCompare(a.d || '') || ((b.o || 0) - (a.o || 0)));
     $('amexShow').textContent = (showList ? 'Hide entries' : 'Show entries') + ` (${list.length})`;
     $('amexList').innerHTML = !showList ? '' : list.map(r =>
-      `<div class="ax-row${r.id === EDIT ? ' editing' : ''}"><div><div>${esc(r.ds)}</div><div class="ax-sub">${ymName(r.ym)} · ${esc(r.c)} · ${esc(r.k)}</div></div>
+      `<div class="ax-row${r.id === EDIT ? ' editing' : ''}"><div><div>${esc(r.ds)}</div><div class="ax-sub">${dayName(r.d, r.ym)} · ${esc(r.c)} · ${esc(r.k)}</div></div>
        <div class="ax-v">${eur(r.v)}${r.auto ? ' <span class="ax-tag">auto</span>' : ` <button type="button" class="ax-ed" data-g="edit" data-v="${esc(r.id)}" aria-label="Edit">${PEN}</button><button type="button" class="ax-del" data-id="${esc(r.id)}" aria-label="Delete">✕</button>`}</div></div>`).join('');
     $('amexAdd').textContent = EDIT ? 'Save changes' : 'Add';
     $('amexCancel').hidden = !EDIT;
