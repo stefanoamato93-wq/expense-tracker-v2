@@ -300,7 +300,9 @@
 
   function add() {
     const ds = $('amexDs').value.trim();
-    const v = price(ds, FORM.k) ?? Number(String($('amexV').value).replace(',', '.'));
+    // v2.35: the value you type always wins; the fixed Lounge / Fast Track price only fills an empty box
+    const typed = Number(String($('amexV').value).replace(',', '.'));
+    const v = typed > 0 ? typed : (price(ds, FORM.k) ?? typed);
     const d = $('amexD').value;
     if (!ds) { showToast('Add a description'); return; }
     if (!(v > 0)) { showToast('Add a value'); return; }

@@ -485,7 +485,7 @@ body {
     <button id="btnRecent">History</button>
     <button id="btnAmex">AMEX</button>
   </div>
-  <h1>Expense Tracker <small class="ver">v2.34</small></h1>
+  <h1>Expense Tracker <small class="ver">v2.35</small></h1>
   <button id="btnNew">+ New</button>
 </div>
 <div class="mode-banner" id="modeBanner" hidden>Test mode: entries go to a sandbox, not your real data.</div>
@@ -1462,14 +1462,23 @@ function buildCats(txList) {
   for (const k in L) label[k] = [L[k].n, majority(L[k].sp), out(L[k].det)];
   return { acct: out(A), label, acdf: out(X), amt: buildUsual(txList) };
 }
+// v2.35: rules learned from the months on screen (last 3). They only fill gaps in the weekly
+// rules, so an account used since the last weekly rebuild (e.g. REVOLUT, SPLITWISE) is known
+// at once and never opens the "New account" box.
+let RECENT_RULES = null;
+function mergeRules() {
+  const B = BASE_RULES || {}, N = RECENT_RULES || {};
+  const m = f => Object.assign({}, N[f] || {}, B[f] || {});
+  RULES = {
+    acct: Object.assign(m('acct'), RULE_OVER.acct),
+    label: Object.assign(m('label'), RULE_OVER.label),
+    ld: m('ld'), al: m('al'), multi: [...new Set([].concat(B.multi || [], N.multi || []))], rows: B.rows || 0, at: B.at || 0,
+    aa: m('aa'), as: m('as'), aal: m('aal'), asl: m('asl')
+  };
+}
 function setRules(base) {
   BASE_RULES = base || { acct: {}, label: {}, ld: {}, multi: [] };
-  RULES = {
-    acct: Object.assign({}, BASE_RULES.acct, RULE_OVER.acct),
-    label: Object.assign({}, BASE_RULES.label, RULE_OVER.label),
-    ld: BASE_RULES.ld || {}, al: BASE_RULES.al || {}, multi: BASE_RULES.multi || [], rows: BASE_RULES.rows || 0, at: BASE_RULES.at || 0,
-    aa: BASE_RULES.aa || {}, as: BASE_RULES.as || {}, aal: BASE_RULES.aal || {}, asl: BASE_RULES.asl || {}
-  };
+  mergeRules();
   refreshCatalog();
   drawAmount();
 }
@@ -1625,6 +1634,7 @@ function rebuildView() {
   MONTHS.forEach((m, ym) => { for (const id in m.rows) out.push(viewRow(id, ym, m.rows[id], m.rows)); });
   out.sort((x, y) => (rowTime(y._tx) - rowTime(x._tx)) || ((y._tx.o || 0) - (x._tx.o || 0)));
   VIEW_ROWS = out;
+  try { RECENT_RULES = buildRules(out.map(r => r._tx)); mergeRules(); } catch (e) {}   // v2.35: fill gaps
   refreshCatalog();   // at most once a day; shown from the next open
 }
 function getCachedRows() { return VIEW_ROWS; }
@@ -1719,10 +1729,12 @@ function handleSubmit() {
   if (sp) {   // Split: Offers row; friends -> one Transfer pair per pay-back account (v2.20); same date
     if (!sp.mine) delete rows[id1];
     if (sp.offers) rows[newId()] = Object.assign({}, base, { o: base.o + 2, a: accountMinus, v: -sp.offers, l: 'OFFERS', dt: 'Offers', acdf: assetclass || '' });
+    // v2.35: a Holidays split keeps the trip (the detail) on both Transfer rows; other labels use 'T'
+    const tdt = NORM(label) === 'HOLIDAYS' ? details : 'T';
     sp.per.filter(x => x.v > 0).forEach((x, i) => {
       const f1 = newId(), f2 = newId(), o = base.o + 3 + 2 * i;
-      rows[f1] = Object.assign({}, base, { o, a: accountMinus, v: -x.v, l: 'TRANSFER', dt: 'T', acdf: assetclass || '', pair: f2, pm: 1 });
-      rows[f2] = Object.assign({}, base, { o: o + 1, a: x.a, v: x.v, l: 'TRANSFER', dt: 'T', acdf: '', pair: f1 });
+      rows[f1] = Object.assign({}, base, { o, a: accountMinus, v: -x.v, l: 'TRANSFER', dt: tdt, acdf: assetclass || '', pair: f2, pm: 1 });
+      rows[f2] = Object.assign({}, base, { o: o + 1, a: x.a, v: x.v, l: 'TRANSFER', dt: tdt, acdf: '', pair: f1 });
     });
   }
   const out = {};
@@ -1986,7 +1998,7 @@ window.ET2 = ET2;
 window.addEventListener('online', () => { updateSyncStatus(); refreshHistoryView(); });
 window.addEventListener('offline', () => { updateSyncStatus(); refreshHistoryView(); });
 </script>
-<script src="amex.js?v=2.34"></script>
+<script src="amex.js?v=2.35"></script>
 <!-- v2 data layer: every Firebase call lives in store.js (skipped in fake/test mode) -->
 <script type="module">
 if (!window.ET2_FAKE) {

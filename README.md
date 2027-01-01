@@ -68,6 +68,12 @@ grouped"); the answer is saved in `meta/settings.ruleoverj` and always wins.
 - **Asset Class Details** shows on a transfer only when one side is an investment account (`needsAsset(a)`: an account with several assets in `RULES.multi`, a Variable account, or more than one asset already seen on it in `RULES.aa`). Cash <-> cash transfers (FINECO -> AMEX) no longer ask, and the asset is cleared so nothing stale is saved. Non-transfers: unchanged (only on an account with several assets).
 - The account search boxes use a line magnifier (CSS background SVG on `.pk-find`) instead of the emoji in the placeholder.
 
+## v2.35 (1 Jan 2027): three bug fixes
+
+- No false "New account" box: rules learned from the months on screen (last 3) fill the gaps in the weekly rules (`RECENT_RULES`, `mergeRules()`). Before, an account used since the last weekly rebuild (REVOLUT, SPLITWISE) asked for its details until the idle rebuild landed.
+- Split on Holidays: both Transfer rows of each friend keep the trip detail (e.g. `Patagonia-Dec26`) instead of `T`. Other labels still use `T`.
+- AMEX page: the value you type is saved, also for Lounge and Fast Track. Their fixed price (10 / 25 / 10) only fills an empty value box.
+
 ## v2.34 (30 Dec 2026): AMEX entries show the day
 
 - AMEX history rows show the full date (`30 Dec 26`), not just the month (`dayName` in `amex.js`). Every row already stores `d` as YYYY-MM-DD.
