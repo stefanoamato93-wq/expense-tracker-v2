@@ -487,7 +487,7 @@ body {
     <button id="btnRecent">History</button>
     <button id="btnAmex">AMEX</button>
   </div>
-  <h1>Expense Tracker <small class="ver">v2.36</small></h1>
+  <h1>Expense Tracker <small class="ver">v2.37</small></h1>
   <button id="btnNew">+ New</button>
 </div>
 <div class="mode-banner" id="modeBanner" hidden>Test mode: entries go to a sandbox, not your real data.</div>
@@ -1431,8 +1431,10 @@ function buildRules(txList) {
   for (const k in AA) { aa[k] = {}; for (const f of ASSET_F) aa[k][f] = majority(AA[k][f]); }
   for (const k in AS) { as[k] = {}; for (const f of ASSET_F) as[k][f] = majority(AS[k][f]); }
   // liquidity per account + asset + label, kept only where it differs from the pair's own value
-  for (const k in AAL) { const p = k.split('|'), v = majority(AAL[k].liq); if (v !== aa[p[0] + '|' + p[1]].liq) aal[k] = v; }
-  for (const k in ASL) { const p = k.split('|'), v = majority(ASL[k].liq); if (v !== as[p[0]].liq) asl[k] = v; }
+  // v2.37: the label is after the LAST '|' (an asset name with '|' in it must not break the rebuild)
+  const head = k => k.slice(0, k.lastIndexOf('|'));
+  for (const k in AAL) { const v = majority(AAL[k].liq), r = aa[head(k)]; if (!r || v !== r.liq) aal[k] = v; }
+  for (const k in ASL) { const v = majority(ASL[k].liq), r = as[head(k)]; if (!r || v !== r.liq) asl[k] = v; }
   for (const a in A) {
     acct[a] = {};
     for (const f of ACCT_F) acct[a][f] = majority(A[a][f]);
@@ -1487,6 +1489,7 @@ function buildCats(txList) {
 // rules, so an account used since the last weekly rebuild (e.g. REVOLUT, SPLITWISE) is known
 // at once and never opens the "New account" box.
 let RECENT_RULES = null;
+let RULES_FULL = false, RULES_BUSY = false;   // v2.37: rules rebuilt from ALL months in this visit
 function mergeRules() {
   const B = BASE_RULES || {}, N = RECENT_RULES || {};
   const m = f => Object.assign({}, N[f] || {}, B[f] || {});
@@ -1565,7 +1568,7 @@ async function rebuildRules() {
     all.forEach(m => { for (const id in m.rows) tx.push(m.rows[id]); });
     if (!tx.length) return null;
     base = buildRules(tx);
-    setRules(base);
+    setRules(base); RULES_FULL = true;
     STORE.setSettings({ rulesj: JSON.stringify(base) }).catch(() => {});
     return base;
   } catch (e) { return null; }
@@ -1761,7 +1764,17 @@ function handleSubmit() {
   const out = {};
   for (const id in rows) {
     const r = deriveRow(rows[id], RULES);
-    if (r.missing) { askRule(r.missing, handleSubmit); return; }
+    if (r.missing) {
+      // v2.37: the saved rules can be old (the weekly rebuild waits for 20 s with no touch, which a
+      // quick entry on the phone never gives). Before asking, read ALL your past entries once now.
+      if (!RULES_FULL && !RULES_BUSY) {
+        RULES_BUSY = true; showToast('Checking your past entries…');
+        rebuildRules().then(b => { RULES_BUSY = false; RULES_FULL = true; if (!b) RULES_FULL = 'failed'; handleSubmit(); });
+        return;
+      }
+      if (RULES_BUSY) return;
+      askRule(r.missing, handleSubmit); return;
+    }
     out[id] = r.row;
   }
 
@@ -2019,7 +2032,7 @@ window.ET2 = ET2;
 window.addEventListener('online', () => { updateSyncStatus(); refreshHistoryView(); });
 window.addEventListener('offline', () => { updateSyncStatus(); refreshHistoryView(); });
 </script>
-<script src="amex.js?v=2.36"></script>
+<script src="amex.js?v=2.37"></script>
 <!-- v2 data layer: every Firebase call lives in store.js (skipped in fake/test mode) -->
 <script type="module">
 if (!window.ET2_FAKE) {

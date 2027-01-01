@@ -68,6 +68,12 @@ grouped"); the answer is saved in `meta/settings.ruleoverj` and always wins.
 - **Asset Class Details** shows on a transfer only when one side is an investment account (`needsAsset(a)`: an account with several assets in `RULES.multi`, a Variable account, or more than one asset already seen on it in `RULES.aa`). Cash <-> cash transfers (FINECO -> AMEX) no longer ask, and the asset is cleared so nothing stale is saved. Non-transfers: unchanged (only on an account with several assets).
 - The account search boxes use a line magnifier (CSS background SVG on `.pk-find`) instead of the emoji in the placeholder.
 
+## v2.37 (1 Jan 2027): "New account" box, for real
+
+- Cause: the saved rules (`meta/settings.rulesj`) were old. The weekly rebuild waits for 20 s with no touch, which a quick entry on the phone never gives, so accounts used since then (SPLITWISE, REVOLUT) looked new. v2.35's 3-month gap fill did not cover accounts last used earlier.
+- Fix: when a row has an account or label the rules do not know, the app first reads ALL past entries once (`rebuildRules()`, toast "Checking your past entries…"), saves the fresh rules, then submits. The box opens only if the name is really new (`RULES_FULL` / `RULES_BUSY`).
+- `buildRules` no longer breaks on an asset name with `|` in it.
+
 ## v2.36 (1 Jan 2027): order the accounts by hand
 
 - An **Order** link next to Account (−) opens the same sheet as the details' Edit, with ↑ / ↓ per account (no delete). Each move is saved at once in `EXTRA.aord` (synced in `meta/settings.extraj` like `dord`). Hand-ordered accounts come first, in your order; accounts you never placed follow by use. **Reset** goes back to the order by use. Used by `acctList()` for Account (−), Account (+) and the top-8 chips.
