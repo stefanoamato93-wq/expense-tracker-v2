@@ -127,6 +127,8 @@ button.tl:disabled { opacity: 0.35; }
 .split-row .sp-rest.bad { color: var(--danger); }
 .split-row .sp-note { font-size: 11px; color: var(--secondary); }
 #spToAmt .split-row .sl { width: 96px; }
+.ord-row .aic { display: inline-block; width: 16px; height: 16px; margin-right: 8px; vertical-align: -3px; }
+.ord-row .aic svg { width: 16px; height: 16px; display: block; }
 .split-row .aic { display: inline-block; width: 14px; height: 14px; margin-right: 4px; vertical-align: -2px; }
 .split-row .aic svg { width: 14px; height: 14px; display: block; }
 .split-sum { font-size: 13px; padding: 2px 2px 0; line-height: 1.45; }
@@ -485,7 +487,7 @@ body {
     <button id="btnRecent">History</button>
     <button id="btnAmex">AMEX</button>
   </div>
-  <h1>Expense Tracker <small class="ver">v2.35</small></h1>
+  <h1>Expense Tracker <small class="ver">v2.36</small></h1>
   <button id="btnNew">+ New</button>
 </div>
 <div class="mode-banner" id="modeBanner" hidden>Test mode: entries go to a sandbox, not your real data.</div>
@@ -496,7 +498,7 @@ body {
 
   <!-- Account (-) -->
   <div class="card">
-    <div class="field-label">Account (−)</div>
+    <div class="field-label">Account (−) <button type="button" class="lnk" id="btnAcctOrder">Order</button></div>
     <input type="search" class="pk-find" data-find="a" placeholder="Type to find an account" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false">
     <div class="pk-row" id="pkA"></div>
   </div>
@@ -715,9 +717,10 @@ const DEFAULT_LISTS = {
 const EXTRA_KEY = 'et2-extra';
 function cleanExtra(x) {
   const ok = a => Array.isArray(a) ? a.filter(v => typeof v === 'string' && v.trim()) : [];
-  const o = { acct: [], label: [], det: {}, acdf: [], dord: {}, dhide: {} };
+  const o = { acct: [], label: [], det: {}, acdf: [], dord: {}, dhide: {}, aord: [] };
   if (x && typeof x === 'object') {
     o.acct = ok(x.acct); o.label = ok(x.label); o.acdf = ok(x.acdf);
+    o.aord = ok(x.aord);   // v2.36: account order set by hand [ACCOUNT keys]
     if (x.det && typeof x.det === 'object') for (const l in x.det) o.det[l] = ok(x.det[l]);
     // v2.25: detail order set by hand, per label {LABEL: [DETAIL keys]}
     if (x.dord && typeof x.dord === 'object') for (const l in x.dord) { const a = ok(x.dord[l]); if (a.length) o.dord[l] = a; }
@@ -872,6 +875,15 @@ function detList(label, byUse, withHidden) {
   return list.map((it, i) => [it, pos.has(it.k) ? pos.get(it.k) : ord.length + i])
     .sort((a, b) => a[1] - b[1]).map(p => p[0]);
 }
+// v2.36: accounts by use, unless you set an order by hand (Order link next to Account (-)).
+// Hand-ordered ones come first in your order; accounts used later go after them, by use.
+function acctList() {
+  const list = withExtra(CAT.acct, EXTRA.acct), ord = EXTRA.aord;
+  if (!ord || !ord.length) return list;
+  const pos = new Map(ord.map((k, i) => [k, i]));
+  return list.map((it, i) => [it, pos.has(it.k) ? pos.get(it.k) : ord.length + i])
+    .sort((a, b) => a[1] - b[1]).map(p => p[0]);
+}
 function setHtml(el, h) { if (el.__h !== h) { el.__h = h; el.innerHTML = h; } }
 
 /* base {KEY: [count, spelling, ...]} + recent {KEY: {n, s}} + extra [names] -> [{k, s}] by use */
@@ -984,7 +996,7 @@ function renderPickers() {
   const $ = id => document.getElementById(id);
   if (!$('pkA')) return;
   if (!CAT.label.length) CAT = buildCatalog();   // nothing saved yet: built-in lists until the data arrives
-  const acct = withExtra(CAT.acct, EXTRA.acct), labels = withExtra(CAT.label, EXTRA.label);
+  const acct = acctList(), labels = withExtra(CAT.label, EXTRA.label);
   if (!PICK.a && acct.length) PICK.a = acct[0].s;
   setHtml($('pkA'), chipsHtml('a', acct, PICK.a));
   setHtml($('pkL'), tilesHtml(labels, PICK.l));
@@ -1075,15 +1087,18 @@ document.getElementById('viewForm').addEventListener('keydown', e => {
 // v2.25: Order sheet for the details of the picked label. Each move is saved at once
 // (EXTRA.dord, synced like '+ New' names). Reset goes back to the order by use.
 const UP_IC = SVG('<path d="M6 15l6-6 6 6"/>'), DN_IC = SVG('<path d="M6 9l6 6 6-6"/>');
+// v2.36: the same sheet orders the accounts (ORD_MODE 'a'); no delete there
+let ORD_MODE = 'd';
 function drawOrder() {
-  const list = detList(PICK.l), n = list.length, gone = detList(PICK.l, false, true);
-  document.getElementById('ordTitle').textContent = niceName(PICK.l);
-  document.getElementById('ordReset').style.visibility = EXTRA.dord[NORM(PICK.l)] ? '' : 'hidden';
+  const isA = ORD_MODE === 'a';
+  const list = isA ? acctList() : detList(PICK.l), n = list.length, gone = isA ? [] : detList(PICK.l, false, true);
+  document.getElementById('ordTitle').textContent = isA ? 'Accounts' : niceName(PICK.l);
+  document.getElementById('ordReset').style.visibility = (isA ? EXTRA.aord.length : EXTRA.dord[NORM(PICK.l)]) ? '' : 'hidden';
   document.getElementById('ordList').innerHTML = list.map((it, i) =>
-    `<div class="ord-row"><span class="no">${i + 1}</span><span class="nm">${esc(it.s)}</span>` +
+    `<div class="ord-row"><span class="no">${i + 1}</span><span class="nm">${isA ? acctIcon('a', it.k) : ''}${esc(isA ? tcase(it.s) : it.s)}</span>` +
     `<button type="button" data-mv="-1" data-i="${i}" aria-label="Up"${i ? '' : ' disabled'}>${UP_IC}</button>` +
     `<button type="button" data-mv="1" data-i="${i}" aria-label="Down"${i < n - 1 ? '' : ' disabled'}>${DN_IC}</button>` +
-    `<button type="button" class="del" data-del="${esc(it.k)}" aria-label="Delete">${DEL_IC}</button></div>`).join('') +
+    (isA ? '' : `<button type="button" class="del" data-del="${esc(it.k)}" aria-label="Delete">${DEL_IC}</button>`) + `</div>`).join('') +
     (gone.length ? `<div class="ord-sec">Deleted</div>` + gone.map(it =>
       `<div class="ord-row gone"><span class="no"></span><span class="nm">${esc(it.s)}</span>` +
       `<button type="button" class="back" data-back="${esc(it.k)}">Restore</button></div>`).join('') : '');
@@ -1100,19 +1115,25 @@ function setHidden(k, on) {
 function closeOrder() { document.getElementById('ordModal').classList.add('hidden'); OPEN.d = false; renderPickers(); }
 document.getElementById('btnDetOrder').addEventListener('click', () => {
   if (!PICK.l) return;
-  drawOrder(); document.getElementById('ordModal').classList.remove('hidden');
+  ORD_MODE = 'd'; drawOrder(); document.getElementById('ordModal').classList.remove('hidden');
+});
+document.getElementById('btnAcctOrder').addEventListener('click', () => {
+  ORD_MODE = 'a'; drawOrder(); document.getElementById('ordModal').classList.remove('hidden');
 });
 document.getElementById('ordList').addEventListener('click', e => {
   const d = e.target.closest('[data-del],[data-back]');
   if (d) { setHidden(d.dataset.del || d.dataset.back, !!d.dataset.del); return; }
   const b = e.target.closest('[data-mv]'); if (!b || b.disabled) return;
-  const keys = detList(PICK.l).map(it => it.k), i = +b.dataset.i, j = i + (+b.dataset.mv);
+  const isA = ORD_MODE === 'a';
+  const keys = (isA ? acctList() : detList(PICK.l)).map(it => it.k), i = +b.dataset.i, j = i + (+b.dataset.mv);
   if (j < 0 || j >= keys.length) return;
   [keys[i], keys[j]] = [keys[j], keys[i]];
-  EXTRA.dord[NORM(PICK.l)] = keys; saveExtra(); haptic(10); drawOrder();
+  if (isA) EXTRA.aord = keys; else EXTRA.dord[NORM(PICK.l)] = keys;
+  saveExtra(); haptic(10); drawOrder();
 });
 document.getElementById('ordReset').addEventListener('click', () => {
-  delete EXTRA.dord[NORM(PICK.l)]; saveExtra(); drawOrder();
+  if (ORD_MODE === 'a') EXTRA.aord = []; else delete EXTRA.dord[NORM(PICK.l)];
+  saveExtra(); drawOrder();
 });
 document.getElementById('ordDone').addEventListener('click', closeOrder);
 document.getElementById('ordModal').addEventListener('click', e => { if (e.target.id === 'ordModal') closeOrder(); });
@@ -1998,7 +2019,7 @@ window.ET2 = ET2;
 window.addEventListener('online', () => { updateSyncStatus(); refreshHistoryView(); });
 window.addEventListener('offline', () => { updateSyncStatus(); refreshHistoryView(); });
 </script>
-<script src="amex.js?v=2.35"></script>
+<script src="amex.js?v=2.36"></script>
 <!-- v2 data layer: every Firebase call lives in store.js (skipped in fake/test mode) -->
 <script type="module">
 if (!window.ET2_FAKE) {
